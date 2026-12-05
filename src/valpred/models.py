@@ -48,7 +48,7 @@ class Odds:
 
 @dataclass
 class MatchStub:
-    """A match as listed on /matches or /matches/results."""
+    """A match as listed on /matches, /matches/results or an event page."""
 
     match_id: int
     url: str
@@ -59,6 +59,27 @@ class MatchStub:
     team2_name: Optional[str] = None
     team1_score: Optional[int] = None
     team2_score: Optional[int] = None
+    # "YYYY-MM-DD" from the date header the match is listed under, when the
+    # listing publishes one. Lets a backfill drop out-of-window matches before
+    # spending a request on the match page.
+    date: Optional[str] = None
+
+
+@dataclass
+class EventStub:
+    """An event (tournament) as listed on /events.
+
+    ``event_id`` is the number in the vlr URL (/event/2470/... -> 2470); it is
+    the handle every other event page is addressed by.
+    """
+
+    event_id: int
+    url: str
+    name: Optional[str] = None
+    status: Optional[str] = None  # completed / ongoing / upcoming
+    prize: Optional[str] = None
+    dates: Optional[str] = None  # as printed, e.g. "Sep 12\u2014Oct 5"; no year
+    region: Optional[str] = None  # flag code, e.g. "us", "eu"
 
 
 @dataclass

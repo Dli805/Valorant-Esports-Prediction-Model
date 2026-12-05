@@ -81,6 +81,24 @@ CREATE TABLE IF NOT EXISTS events (
     event_id  INTEGER PRIMARY KEY,
     name      TEXT
 );
+
+-- Bookkeeping for the historical backfill: one row per event the backfill has
+-- looked at, so a re-run can skip finished events instead of re-reading them.
+CREATE TABLE IF NOT EXISTS event_backfill (
+    event_id          INTEGER PRIMARY KEY,
+    name              TEXT,
+    url               TEXT,
+    season            INTEGER,  -- season in the event name, e.g. 2026
+    vlr_status        TEXT,   -- completed / ongoing / upcoming, as vlr listed it
+    state             TEXT,   -- done / partial / out_of_window / failed
+    first_match_date  TEXT,
+    last_match_date   TEXT,
+    matches_listed    INTEGER,
+    matches_in_window INTEGER,
+    matches_stored    INTEGER,
+    matches_failed    INTEGER,
+    updated_at        TEXT DEFAULT CURRENT_TIMESTAMP
+);
 """
 
 MATCH_COLUMNS = [
@@ -205,9 +223,45 @@ class Store:
         )
         return cur.fetchone() is not None
 
+    def record_event_backfill(self, **fields) -> None:
+        """Write (or overwrite) one event's backfill bookkeeping row."""
+        columns = [
+            "event_id",
+            "name",
+            "url",
+            "season",
+            "vlr_status",
+            "state",
+            "first_match_date",
+            "last_match_date",
+            "matches_listed",
+            "matches_in_window",
+            "matches_stored",
+            "matches_failed",
+        ]
+        self.conn.execute(
+            f"INSERT OR REPLACE INTO event_backfill ({', '.join(columns)}, updated_at) "
+            f"VALUES ({', '.join('?' for _ in columns)}, CURRENT_TIMESTAMP)",
+            [fields.get(c) for c in columns],
+        )
+        self.conn.commit()
+
+    def event_backfill_state(self, event_id: int) -> Optional[str]:
+        """The state recorded for an event, or None if it was never visited."""
+        row = self.conn.execute(
+            "SELECT state FROM event_backfill WHERE event_id = ?", (event_id,)
+        ).fetchone()
+        return row["state"] if row else None
+
+    def event_backfill_rows(self) -> list[dict]:
+        rows = self.conn.execute(
+            "SELECT * FROM event_backfill ORDER BY last_match_date DESC"
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     def counts(self) -> dict[str, int]:
         out = {}
-        for table in ("matches", "maps", "odds", "teams", "events"):
+        for table in ("matches", "maps", "odds", "teams", "events", "event_backfill"):
             out[table] = self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         return out
 
@@ -217,6 +271,14 @@ class Store:
         ).fetchone()
         return {"first_match": row["first"], "last_match": row["last"]}
 
+    def season_counts(self) -> dict[str, int]:
+        """Matches per calendar year, the shape a training window is cut on."""
+        rows = self.conn.execute(
+            "SELECT substr(scheduled_at, 1, 4) AS season, COUNT(*) AS n FROM matches "
+            "WHERE scheduled_at IS NOT NULL GROUP BY season ORDER BY season"
+        ).fetchall()
+        return {r["season"]: r["n"] for r in rows}
+
     def export_csv(self, out_dir: Path | str) -> list[Path]:
         """Dump each table to CSV for modelling outside SQLite."""
         import csv
@@ -224,7 +286,7 @@ class Store:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         written = []
-        for table in ("matches", "maps", "odds", "teams", "events"):
+        for table in ("matches", "maps", "odds", "teams", "events", "event_backfill"):
             cur = self.conn.execute(f"SELECT * FROM {table}")
             rows = cur.fetchall()
             path = out_dir / f"{table}.csv"

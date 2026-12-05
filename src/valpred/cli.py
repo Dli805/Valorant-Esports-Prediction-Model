@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .fetch import VlrClient
 from .ingest import (
+    backfill_events,
     fetch_match,
     ingest_stubs,
     iter_event_stubs,
@@ -76,6 +77,57 @@ def cmd_event(args) -> int:
     return 0
 
 
+def cmd_backfill(args) -> int:
+    """Walk vlr's event listings and ingest every event inside the window."""
+    client, store = _client(args), Store(args.db)
+    min_date = f"{args.min_year}-01-01" if args.min_year else None
+    max_date = f"{args.max_year}-12-31" if args.max_year else None
+    try:
+        totals = backfill_events(
+            client,
+            store,
+            pages=args.pages,
+            min_date=min_date,
+            max_date=max_date,
+            name_filter=args.name_filter,
+            max_season=args.max_year,
+            region=args.region,
+            max_events=args.max_events,
+            refresh=args.refresh,
+            revisit_done=args.revisit_done,
+        )
+        print(
+            json.dumps(
+                {
+                    "window": {
+                        "from": min_date,
+                        "to": max_date,
+                        "max_season": args.max_year,
+                    },
+                    "backfill": totals,
+                    "requests": client.stats,
+                    "totals": store.counts(),
+                    "per_season": store.season_counts(),
+                    **store.summary(),
+                },
+                indent=2,
+            )
+        )
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_events(args) -> int:
+    """List what the backfill has recorded per event."""
+    store = Store(args.db)
+    try:
+        print(json.dumps(store.event_backfill_rows(), indent=2))
+    finally:
+        store.close()
+    return 0
+
+
 def cmd_match(args) -> int:
     client, store = _client(args), Store(args.db)
     try:
@@ -131,6 +183,38 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("event_id", type=int)
     p.add_argument("--limit", type=int, default=None)
     p.set_defaults(func=cmd_event)
+
+    p = sub.add_parser(
+        "backfill",
+        help="walk /events and ingest every event inside a date window",
+    )
+    p.add_argument("--pages", type=int, default=1, help="event listing pages to walk")
+    p.add_argument("--min-year", type=int, default=None, help="earliest season to keep")
+    p.add_argument(
+        "--max-year",
+        type=int,
+        default=2026,
+        help=(
+            "latest season to keep. Filters both match dates and the season in "
+            "the event name, so VCT 2027 events played in 2026 stay out"
+        ),
+    )
+    p.add_argument(
+        "--name-filter",
+        default=None,
+        help="only events whose name matches this regex, e.g. 'VCT|Masters|Champions'",
+    )
+    p.add_argument("--region", default=None, help="vlr region filter id, e.g. 1 for EMEA")
+    p.add_argument("--max-events", type=int, default=None)
+    p.add_argument(
+        "--revisit-done",
+        action="store_true",
+        help="re-read events already recorded as done (default: skip them)",
+    )
+    p.set_defaults(func=cmd_backfill)
+
+    p = sub.add_parser("events", help="show the backfill record per event")
+    p.set_defaults(func=cmd_events)
 
     p = sub.add_parser("match", help="ingest one match by id and print it")
     p.add_argument("match_id", type=int)
