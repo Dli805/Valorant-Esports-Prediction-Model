@@ -114,6 +114,25 @@ command: `--min-year 2022`, more `--pages`, or a filter that lets Challengers
 and Game Changers in. `valpred events` prints the per-event record, which is
 where to look if an event came out short.
 
+### First completed run (2026-12-05)
+
+The command above, over 24 listing pages:
+
+| | |
+| --- | --- |
+| Events listed / name-matched / ingested | 1,241 / 86 / 51 |
+| Events skipped as a later season | 35 (every VCT 2027 event) |
+| Matches stored | 1,698 (2024: 476, 2025: 578, 2026: 644) |
+| Maps stored | 4,322 |
+| Bookmaker odds rows | 2,613 |
+| Teams | 141 |
+| Date range | 2024-02-16 to 2026-11-01 |
+| Matches failed | 0 |
+| Requests | 1,721 downloads, ~35 minutes at 1.1s apart |
+
+Re-running the same command straight afterwards: 24 cached listing reads, 0
+downloads, 51 events skipped as already done, nothing re-stored.
+
 ## What the dataset contains
 
 `matches` — one row per match: UTC schedule time, status, best-of, game patch,
