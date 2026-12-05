@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Data + HTTP cache (regenerate with `valpred ingest`)
+data/*.sqlite
+data/*.sqlite-journal
+data/exports/
+.cache/
