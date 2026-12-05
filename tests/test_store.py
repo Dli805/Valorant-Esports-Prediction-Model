@@ -53,7 +53,14 @@ def test_export_csv(tmp_path, match_html):
         store.upsert_match(parse_match(match_html, url=MATCH_URL))
         written = store.export_csv(tmp_path / "exports")
     names = {p.name for p in written}
-    assert names == {"matches.csv", "maps.csv", "odds.csv", "teams.csv", "events.csv"}
+    assert names == {
+            "matches.csv",
+            "maps.csv",
+            "odds.csv",
+            "teams.csv",
+            "events.csv",
+            "event_backfill.csv",
+        }
     header, first = (tmp_path / "exports" / "maps.csv").read_text().splitlines()[:2]
     assert header.startswith("match_id,map_order")
     assert "Abyss" in first
