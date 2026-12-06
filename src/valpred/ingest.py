@@ -168,6 +168,7 @@ def backfill_events(
     min_date: Optional[str] = None,
     max_date: Optional[str] = None,
     name_filter: Optional[str] = None,
+    exclude_name: Optional[str] = None,
     max_season: Optional[int] = None,
     region: Optional[str] = None,
     max_events: Optional[int] = None,
@@ -191,6 +192,12 @@ def backfill_events(
        and never cost a match-page request. Inside the window, each unseen
        match page is fetched, parsed and stored.
 
+    ``name_filter`` and ``exclude_name`` are regexes on the event name, and are
+    how a tier is chosen. Note that vlr's naming changed: in 2021-2022 the top
+    regional circuit was "Champions Tour <region> Stage 2: Challengers", with no
+    year in the name, while from 2023 the name carries the season and
+    "Challengers" means the tier *below* the franchised leagues.
+
     ``max_season`` filters on the season in the event's name, which is not the
     same as the dates its matches were played on: VCT 2027 Kickoff qualifiers
     run in November and December 2026. Keeping the 2027 season out of the
@@ -201,6 +208,7 @@ def backfill_events(
     match of it failed, so an ongoing event is picked up again next run.
     """
     pattern = re.compile(name_filter, re.IGNORECASE) if name_filter else None
+    excluded = re.compile(exclude_name, re.IGNORECASE) if exclude_name else None
     totals = {
         "events_seen": 0,
         "events_ingested": 0,
@@ -221,6 +229,9 @@ def backfill_events(
         totals["events_seen"] += 1
 
         if pattern is not None and not pattern.search(event.name or ""):
+            totals["events_skipped_name"] += 1
+            continue
+        if excluded is not None and excluded.search(event.name or ""):
             totals["events_skipped_name"] += 1
             continue
         season = event_season(event.name)
