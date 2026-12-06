@@ -13,11 +13,22 @@ from typing import Iterator, Optional
 
 from bs4 import BeautifulSoup
 
-from .models import Match, MapResult, MatchStub, Odds
+from .models import EventStub, Match, MapResult, MatchStub, Odds
 
 log = logging.getLogger(__name__)
 
 MATCH_ID_RE = re.compile(r"^/(\d+)/")
+EVENT_LIST_ID_RE = re.compile(r"^/event/(\d+)/")
+# "Sat, May 24, 2025" as printed above each day's matches on an event page.
+DATE_HEADER_RE = re.compile(
+    r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),\s*(\d{4})"
+)
+MONTHS = {
+    m: i + 1
+    for i, m in enumerate(
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    )
+}
 EVENT_ID_RE = re.compile(r"/event/(\d+)/")
 TEAM_ID_RE = re.compile(r"/team/(\d+)/")
 BO_RE = re.compile(r"\bBo(\d+)\b", re.IGNORECASE)
@@ -90,9 +101,107 @@ def parse_match_list(html: str) -> list[MatchStub]:
     return stubs
 
 
+def _parse_date_header(text: str) -> Optional[str]:
+    """"Sat, May 24, 2025" -> "2025-05-24". None if there is no date in it."""
+    m = DATE_HEADER_RE.search(text or "")
+    if not m:
+        return None
+    month = MONTHS[m.group(1)]
+    return f"{int(m.group(3)):04d}-{month:02d}-{int(m.group(2)):02d}"
+
+
 def parse_event_match_list(html: str) -> list[MatchStub]:
-    """Parse an event's /event/matches/<id> page. Same markup as the main list."""
-    return parse_match_list(html)
+    """Parse an event's /event/matches/<id> page into dated match stubs.
+
+    An event page groups its matches under a date header per playing day, so
+    each stub comes back with the day it was played. The backfill uses that to
+    decide whether a match is inside the training window before downloading it.
+    """
+    soup = _soup(html)
+    stubs: list[MatchStub] = []
+    current_date: Optional[str] = None
+    # Walk the page in document order so every match keeps the last date header
+    # seen above it.
+    for node in soup.select("div.wf-label.mod-large, a.match-item"):
+        classes = node.get("class") or []
+        if "wf-label" in classes:
+            date = _parse_date_header(_text(node))
+            if date:
+                current_date = date
+            continue
+        for stub in parse_match_list(str(node)):
+            stub.date = current_date
+            stubs.append(stub)
+    return stubs
+
+
+# ---------------------------------------------------------------------------
+# event list pages: /events, /events/?page=N
+# ---------------------------------------------------------------------------
+
+
+def parse_event_list(html: str) -> list[EventStub]:
+    """Parse /events into event stubs, in the order vlr lists them.
+
+    vlr orders event listings by date, newest first, and does not print the
+    year on this page - only "Sep 12 - Oct 5". The year comes from the event's
+    own matches page, which the backfill has to read anyway.
+    """
+    soup = _soup(html)
+    events: list[EventStub] = []
+    seen: set[int] = set()
+    for item in soup.select("a.event-item"):
+        href = item.get("href", "")
+        m = EVENT_LIST_ID_RE.match(href)
+        if not m:
+            continue
+        event_id = int(m.group(1))
+        if event_id in seen:
+            continue
+        seen.add(event_id)
+        flag = item.select_one(".mod-location i.flag")
+        region = None
+        if flag is not None:
+            region = next(
+                (c[4:] for c in (flag.get("class") or []) if c.startswith("mod-")), None
+            )
+        events.append(
+            EventStub(
+                event_id=event_id,
+                url=href,
+                name=_text(item.select_one(".event-item-title")) or None,
+                status=_text(item.select_one(".event-item-desc-item-status")) or None,
+                prize=_desc_item_value(item, "mod-prize"),
+                dates=_desc_item_value(item, "mod-dates"),
+                region=region,
+            )
+        )
+    return events
+
+
+def event_season(name: Optional[str]) -> Optional[int]:
+    """The season an event name belongs to, e.g. "VCT 2027: EMEA Kickoff" -> 2027.
+
+    This is not the same as when the matches were played: the 2027 season's
+    Kickoff qualifiers are played in late 2026. The training window is a
+    *season* window, so the season label is what the backfill filters on.
+    """
+    m = re.search(r"\b(20\d{2})\b", name or "")
+    return int(m.group(1)) if m else None
+
+
+def _desc_item_value(item, modifier: str) -> Optional[str]:
+    """Read one of an event card's labelled fields (prize pool, dates, ...)."""
+    node = item.select_one(f".event-item-desc-item.{modifier}")
+    if node is None:
+        return None
+    label = node.select_one(".event-item-desc-item-label")
+    text = _text(node)
+    if label is not None:
+        label_text = _text(label)
+        if label_text and text.endswith(label_text):
+            text = text[: -len(label_text)].strip()
+    return text or None
 
 
 def has_next_page(html: str, current_page: int) -> bool:
