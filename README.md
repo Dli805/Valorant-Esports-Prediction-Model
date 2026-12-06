@@ -110,28 +110,79 @@ The backfill is meant to be run again, and is cheap when it is:
 - Every page is in the on-disk cache anyway, so even a full re-read is local.
 
 Extending the backfill later is a wider window or a wider filter on the same
-command: `--min-year 2022`, more `--pages`, or a filter that lets Challengers
-and Game Changers in. `valpred events` prints the per-event record, which is
+command: `--min-year 2022`, more `--pages`, a `--name-filter` that lets
+Challengers and Game Changers in, or `--exclude-name` to keep a circuit out. `valpred events` prints the per-event record, which is
 where to look if an event came out short.
 
-### First completed run (2026-12-05)
+### Completed runs
 
-The command above, over 24 listing pages:
+**2024–2026 seasons** (2026-12-05), tier-1 only:
+
+```bash
+valpred backfill --pages 24 --min-year 2024 --max-year 2026 \
+  --name-filter 'VCT [0-9]{4}|Champions Tour [0-9]{4}|Valorant Masters\b|Valorant Champions [0-9]{4}'
+```
+
+51 events, 1,698 matches, 4,322 maps, 2,613 odds rows, 141 teams,
+2024-02-16 → 2026-11-01, nothing failed, 1,721 downloads in ~35 minutes.
+An immediate re-run: 0 downloads, 51 events skipped as done.
+
+**Extended back to 2022** (2026-12-06), same scope, Game Changers left out:
+
+```bash
+valpred backfill --pages 62 --min-year 2022 --max-year 2026 \
+  --name-filter 'Champions Tour|VCT [0-9]{4}|Valorant Masters\b|Valorant Champions [0-9]{4}' \
+  --exclude-name 'Game Changers'
+```
+
+The name filter drops the year here on purpose: see below. 71 new events
+(52 already done were skipped for free), 4,179 new matches, 0 failures,
+4,385 downloads in ~75 minutes.
+
+Database after both runs:
 
 | | |
 | --- | --- |
-| Events listed / name-matched / ingested | 1,241 / 86 / 51 |
-| Events skipped as a later season | 35 (every VCT 2027 event) |
-| Matches stored | 1,698 (2024: 476, 2025: 578, 2026: 644) |
-| Maps stored | 4,322 |
-| Bookmaker odds rows | 2,613 |
-| Teams | 141 |
-| Date range | 2024-02-16 to 2026-11-01 |
+| Matches | 5,877 — 2022: 3,691, 2023: 431, 2024: 533, 2025: 578, 2026: 644 |
+| Maps | 13,781 |
+| Odds rows / teams / events | 3,213 / 1,647 / 122 |
+| Date range | 2022-01-08 → 2026-11-01 |
 | Matches failed | 0 |
-| Requests | 1,721 downloads, ~35 minutes at 1.1s apart |
+| Events skipped as a later season | 35 (every VCT 2027 event) |
 
-Re-running the same command straight afterwards: 24 cached listing reads, 0
-downloads, 51 events skipped as already done, nothing re-stored.
+Every edition of Valorant Champions from 2022 to 2026 is in, along with every
+Masters (Reykjavík and Copenhagen 2022 through London 2026), LOCK//IN, the
+franchised league seasons, Ascension and the Last Chance Qualifiers.
+
+### What is different about the older seasons
+
+Going back past 2023 is not just "more of the same rows", and three of the
+differences matter for modelling:
+
+1. **vlr's naming changed, so a tier filter is era-dependent.** In 2021–2022
+   the top regional circuit was `Champions Tour North America Stage 2:
+   Challengers` — no year in the name at all. From 2023 the name carries the
+   season (`Champions Tour 2023: EMEA League`) and "Challengers" means the tier
+   *below* the franchised leagues. That is why the second run's filter is a
+   bare `Champions Tour`, and why the season guard has to tolerate an event
+   with no year in its name (it falls through to the date window).
+2. **2022 is mostly not elite play.** Those 2022 Challengers events ran open
+   brackets as deep as a round of 128, so 2022 alone is 3,691 matches against
+   roughly 600 a year afterwards, and the team count went from 141 to 1,647 as
+   amateur rosters came in. It is real VCT-circuit data, but a rating fitted on
+   all of it is mostly rating amateurs. Cut it with `event_name` /
+   `event_id`, or with the per-event rows in `event_backfill`, rather than by
+   date.
+3. **Odds thin out fast going back.** Share of matches with at least one
+   bookmaker price: 2026 97%, 2025 97%, 2024 85%, 2023 75%, **2022 6%**. The
+   market baseline a backtest is scored against is therefore only usable from
+   about 2023 onward; 2022 can train a rating but cannot judge one.
+
+Smaller gaps in the old rows: which team picked a map (`maps.picked_by`) is
+missing for about two thirds of 2022 maps, because those events published no
+veto, and map duration is patchy. Round scores and the regulation halves are
+there almost everywhere (99.8% of maps), so margin-aware ratings are fine
+across the whole range.
 
 ## What the dataset contains
 
