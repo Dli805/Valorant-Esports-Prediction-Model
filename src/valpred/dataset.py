@@ -52,10 +52,15 @@ TIERS: dict[str, tuple[Optional[str], Optional[str]]] = {
         r"|\bValorant Masters\b"
         r"|\bValorant Champions \d{4}\b"
         r"|LOCK//IN",
-        # Dropped even when the name matches above: the qualifying tiers, whose
-        # open brackets reach amateur rosters, and the women's circuit, which is
-        # a separate player pool and so a separate rating problem.
-        r"Game Changers|Challengers|Ascension|Contenders|Open Qualifier|Qualifier\b",
+        # Dropped even when the name matches above. Ascension and Challengers
+        # are the tiers below the leagues, with open brackets that reach amateur
+        # rosters; Game Changers is a separate player pool, so it is a separate
+        # rating problem rather than more data about this one; the 2023 Champions
+        # China Qualifier predates Chinese franchising and had a mixed field.
+        # Last Chance Qualifiers are kept: those are league teams playing for
+        # the final Champions slot, which is tier-1 play by any reading.
+        r"Game Changers|Challengers|Ascension|Contenders"
+        r"|Champions China Qualifier|Open Qualifier",
     ),
     # Everything the backfill stored, filters off. Useful for inspecting data,
     # not for fitting: see the note above about open brackets.

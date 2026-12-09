@@ -370,20 +370,23 @@ def _add_model_args(p) -> None:
     p.add_argument("--exclude-event", default=None, help="regex on event name to drop")
     p.add_argument("--min-season", type=int, default=None)
     p.add_argument("--max-season", type=int, default=2026, help="last season to train on")
-    p.add_argument("--k", type=float, default=24.0, help="Elo learning rate")
+    # The defaults are the settings `valpred tune` picked on the 2023-07 to
+    # 2024-12 validation window; the textbook Elo starting point is
+    # --k 24 --scale 400 --margin-weight 0 --season-regression 0.
+    p.add_argument("--k", type=float, default=48.0, help="Elo learning rate")
     p.add_argument("--scale", type=float, default=400.0, help="rating points per 10:1 odds")
     p.add_argument("--provisional-k", type=float, default=None)
     p.add_argument("--provisional-matches", type=int, default=0)
     p.add_argument(
         "--season-regression",
         type=float,
-        default=0.0,
+        default=0.5,
         help="fraction each rating is pulled to the mean at a season break",
     )
     p.add_argument(
         "--margin-weight",
         type=float,
-        default=0.0,
+        default=1.0,
         help="0 counts only the winner, 1 counts the share of maps won",
     )
     p.add_argument("--min-games", type=int, default=5, help="matches a team needs to be scored")

@@ -231,7 +231,10 @@ separate rating problem rather than more data about the same one.
 
 ## 6. Results
 
-See [results.md](results.md), which is generated from the actual runs.
+See **[results.md](results.md)**. In short: the model beats a coin flip by a
+clear margin and is honestly calibrated, but it loses to the bookmakers and a
+blend with them does not help. Its weakness is *resolution*, not calibration —
+it rarely commits past 85% where the market goes to 93%.
 
 ## 7. What this model does not do yet
 
