@@ -279,6 +279,43 @@ class Store:
         ).fetchall()
         return {r["season"]: r["n"] for r in rows}
 
+    def merge_from(self, other: Path | str) -> dict[str, int]:
+        """Copy every row of another valpred database into this one.
+
+        Why this exists: a backfill is one long chain of polite, rate-limited
+        requests, so the quickest way to re-scrape several seasons is to run one
+        process per season window into its own file and merge them afterwards.
+        SQLite takes one writer at a time, which is why they cannot share a file
+        while running.
+
+        The merge is idempotent for the same reason the ingest is: every table
+        has a primary key and rows are replaced, not appended, so merging the
+        same file twice changes nothing. ``maps`` and ``odds`` are deleted
+        per match first, so a match whose map list shrank upstream does not keep
+        its stale rows.
+        """
+        other = Path(other)
+        if not other.is_file():
+            raise FileNotFoundError(other)
+        before = self.counts()
+        self.conn.execute("ATTACH DATABASE ? AS src", (str(other),))
+        try:
+            self.conn.execute(
+                "DELETE FROM maps WHERE match_id IN (SELECT match_id FROM src.maps)"
+            )
+            self.conn.execute(
+                "DELETE FROM odds WHERE match_id IN (SELECT match_id FROM src.odds)"
+            )
+            for table in ("matches", "maps", "odds", "teams", "events", "event_backfill"):
+                self.conn.execute(
+                    f"INSERT OR REPLACE INTO {table} SELECT * FROM src.{table}"
+                )
+            self.conn.commit()
+        finally:
+            self.conn.execute("DETACH DATABASE src")
+        after = self.counts()
+        return {table: after[table] - before[table] for table in after}
+
     def export_csv(self, out_dir: Path | str) -> list[Path]:
         """Dump each table to CSV for modelling outside SQLite."""
         import csv

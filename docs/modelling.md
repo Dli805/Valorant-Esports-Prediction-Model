@@ -238,14 +238,14 @@ it rarely commits past 85% where the market goes to 93%.
 
 ## 7. What this model does not do yet
 
-- **No map-level rating.** `maps` holds 2.3× as many results as `matches`, and
-  per-map strength is real (a team can be strong on Lotus and weak on Icebox).
-  Rating maps and composing a series probability from map probabilities is the
-  obvious next gain.
-- **No uncertainty.** Elo gives a point estimate. Glicko adds a second number
-  per team — how *unsure* the rating is — which matters when a roster has sat
-  idle for two months. That also makes the next step cleaner, because a
-  simulation wants to know how confident each probability is.
+- ~~**No map-level rating.**~~ Built: **[map-modelling.md](map-modelling.md)**
+  rates teams on individual maps (2.3× the observations) and composes the map
+  probabilities into a Bo3/Bo5 probability, which is also what fixes the
+  resolution problem above. Per-map team strength (map pools) is in there too.
+- ~~**No uncertainty.**~~ Built: the same doc covers Glicko, which carries a
+  rating *and* a rating deviation, so the learning rate is derived rather than
+  tuned and an idle roster is treated as less known than its last rating
+  suggests.
 - **No roster information.** A rating is attached to a team id, so a team that
   replaces four of five players inherits its old rating. Player-level data is on
   the same vlr pages and is not parsed yet.

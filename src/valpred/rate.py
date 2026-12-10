@@ -104,6 +104,8 @@ class EloRater:
     which is what makes the backtest in :mod:`valpred.backtest` trustworthy.
     """
 
+    name = "match-elo"
+
     def __init__(self, config: EloConfig | None = None) -> None:
         self.config = config or EloConfig()
         self.ratings: dict[int, float] = {}
@@ -122,6 +124,15 @@ class EloRater:
 
     def games(self, team: int) -> int:
         return self.played.get(team, 0)
+
+    # The two methods below are the whole interface :mod:`valpred.backtest`
+    # needs, so a match-level Elo, a map-level Elo and Glicko are all
+    # interchangeable there: "forecast this series" and "learn this series".
+    def predict_match(self, contest: Contest) -> float:
+        return self.predict(contest.team1, contest.team2)
+
+    def update_match(self, contest: Contest) -> None:
+        self.update(contest)
 
     def leaderboard(self, min_games: int = 1) -> list[tuple[int, float, int]]:
         rows = [

@@ -64,3 +64,65 @@ def test_export_csv(tmp_path, match_html):
     header, first = (tmp_path / "exports" / "maps.csv").read_text().splitlines()[:2]
     assert header.startswith("match_id,map_order")
     assert "Abyss" in first
+
+
+def test_merge_from_combines_two_parallel_backfills(tmp_path):
+    """Season windows are scraped in parallel into separate files, then merged."""
+    from valpred.models import MapResult, Match
+
+    def match(mid, date, maps=()):
+        return Match(
+            match_id=mid,
+            url=f"https://www.vlr.gg/{mid}",
+            scheduled_at=date,
+            status="final",
+            best_of=3,
+            patch=None,
+            event_id=mid,
+            event_series=None,
+            event_name=f"Champions Tour: Event {mid}",
+            team1_id=1,
+            team2_id=2,
+            team1_name="Alpha",
+            team2_name="Beta",
+            team1_score=2,
+            team2_score=0,
+            winner=1,
+            maps=maps,
+        )
+
+    one = Store(tmp_path / "a.sqlite")
+    one.upsert_match(match(1, "2024-05-01 10:00:00"))
+    one.close()
+    two = Store(tmp_path / "b.sqlite")
+    two.upsert_match(
+        match(
+            2,
+            "2025-05-01 10:00:00",
+            maps=[
+                MapResult(
+                    game_id=None,
+                    match_id=2,
+                    map_order=1,
+                    map_name="Ascent",
+                    team1_score=13,
+                    team2_score=7,
+                    winner=1,
+                    picked_by=1,
+                )
+            ],
+        )
+    )
+    two.record_event_backfill(event_id=2, name="Event 2", state="done")
+    two.close()
+
+    main = Store(tmp_path / "main.sqlite")
+    added = main.merge_from(tmp_path / "a.sqlite")
+    assert added["matches"] == 1
+    main.merge_from(tmp_path / "b.sqlite")
+    assert main.counts()["matches"] == 2
+    assert main.counts()["maps"] == 1
+    assert main.event_backfill_state(2) == "done"
+    # Idempotent: merging the same file again changes nothing.
+    assert main.merge_from(tmp_path / "b.sqlite")["matches"] == 0
+    main.close()
