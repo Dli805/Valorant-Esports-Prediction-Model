@@ -57,6 +57,8 @@ def test_export_csv(tmp_path, match_html):
             "matches.csv",
             "maps.csv",
             "odds.csv",
+            "player_stats.csv",
+            "players.csv",
             "teams.csv",
             "events.csv",
             "event_backfill.csv",
@@ -126,3 +128,42 @@ def test_merge_from_combines_two_parallel_backfills(tmp_path):
     # Idempotent: merging the same file again changes nothing.
     assert main.merge_from(tmp_path / "b.sqlite")["matches"] == 0
     main.close()
+
+
+# -- player scoreboards ------------------------------------------------------
+
+
+def test_player_rows_round_trip_and_stay_idempotent(tmp_path, match_html):
+    match = parse_match(match_html, url=MATCH_URL)
+    with Store(tmp_path / "t.sqlite") as store:
+        store.upsert_match(match)
+        store.upsert_match(match)
+        assert store.counts()["player_stats"] == 30
+        assert store.counts()["players"] == 10
+        rows = store.conn.execute(
+            "SELECT player_name, acs, rating2 FROM player_stats "
+            "WHERE map_order = 1 AND player_name = 'zerona'"
+        ).fetchall()
+        assert len(rows) == 1
+        assert rows[0]["acs"] == 240.0 and rows[0]["rating2"] == 1.24
+
+
+def test_a_shrinking_scoreboard_does_not_leave_stale_rows(tmp_path, match_html):
+    match = parse_match(match_html, url=MATCH_URL)
+    with Store(tmp_path / "t.sqlite") as store:
+        store.upsert_match(match)
+        match.players = [p for p in match.players if p.map_order == 0]
+        store.upsert_match(match)
+        assert store.counts()["player_stats"] == 10
+
+
+def test_merge_carries_the_player_tables(tmp_path, match_html):
+    match = parse_match(match_html, url=MATCH_URL)
+    with Store(tmp_path / "src.sqlite") as source:
+        source.upsert_match(match)
+    with Store(tmp_path / "dst.sqlite") as dest:
+        dest.merge_from(tmp_path / "src.sqlite")
+        assert dest.counts()["player_stats"] == 30
+        # Merging twice changes nothing: every table is keyed and replaced.
+        dest.merge_from(tmp_path / "src.sqlite")
+        assert dest.counts()["player_stats"] == 30

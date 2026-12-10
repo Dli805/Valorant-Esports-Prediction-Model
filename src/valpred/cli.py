@@ -209,7 +209,33 @@ TUNED: dict[str, dict] = {
         "c": 3.0,
         "min_rd": 30.0,
     },
+    # The roster models start from map-elo's tuned settings - with
+    # player_weight at 0 and perf_weight at 0 they *are* map-elo without the
+    # per-map offsets, so the baseline is shared and only the new knobs differ.
+    # player_weight and the rest come from the grid search in docs/results-rosters.md.
+    "roster-elo": {
+        "k": 20.0,
+        "scale": 300.0,
+        "margin_weight": 0.5,
+        "season_regression": 0.5,
+        "player_k": 20.0,
+        "player_weight": 0.0,
+        "perf_weight": 0.0,
+    },
+    # Same machinery, roster parts switched on at their fitted values.
+    "player-elo": {
+        "k": 20.0,
+        "scale": 300.0,
+        "margin_weight": 0.5,
+        "season_regression": 0.5,
+        "player_k": 20.0,
+        "player_weight": 1.0,
+        "player_prior_maps": 20.0,
+    },
 }
+
+ROSTER_MODELS = ("roster-elo", "player-elo")
+ALL_MODELS = ("match-elo", "map-elo", "map-glicko", "roster-elo", "player-elo")
 
 # Which command-line flag feeds which config field, per model. Several models
 # share a flag (``--season-regression``) while wanting different defaults for
@@ -244,7 +270,27 @@ _FIELDS: dict[str, dict[str, str]] = {
         "correlation": "correlation",
         "veto": "veto",
     },
+    "roster-elo": {
+        "k": "map_k",
+        "player_k": "player_k",
+        "scale": "map_scale",
+        "margin_weight": "round_margin_weight",
+        "season_regression": "season_regression",
+        "player_weight": "player_weight",
+        "player_prior_maps": "player_prior_maps",
+        "player_season_regression": "player_season_regression",
+        "continuity_shrink": "continuity_shrink",
+        "perf_weight": "perf_weight",
+        "perf_scale": "perf_scale",
+        "correlation": "correlation",
+        "use_known_lineup": "use_known_lineup",
+    },
 }
+
+# player-elo is the same machinery with the roster knobs on, so it reads the
+# same flags.
+_FIELDS["player-elo"] = _FIELDS["roster-elo"]
+
 
 
 def _settings(args, model: str) -> dict:
@@ -282,6 +328,12 @@ def _build_model(args, model: str | None = None):
         from .glicko import GlickoConfig, GlickoMapRater
 
         return GlickoMapRater(GlickoConfig(**_settings(args, model)))
+    if model in ROSTER_MODELS:
+        from .playerrate import RosterElo, RosterEloConfig
+
+        rater = RosterElo(RosterEloConfig(**_settings(args, model)))
+        rater.name = model
+        return rater
     raise SystemExit(f"unknown model {model!r}")
 
 
@@ -327,7 +379,44 @@ def cmd_ratings(args) -> int:
     }
     if hasattr(model, "map_pool"):
         out["map_pool"] = model.map_pool()
+    if hasattr(model, "player_leaderboard"):
+        from .roster import player_names
+
+        names_by_id = player_names(args.db)
+        out["players"] = [
+            {
+                "rank": i + 1,
+                "player": names_by_id.get(pid, str(pid)),
+                "player_id": pid,
+                "rating": round(rating, 1),
+                "maps": maps,
+            }
+            for i, (pid, rating, maps) in enumerate(
+                model.player_leaderboard(min_maps=args.min_player_maps)
+            )
+            if i < args.top
+        ]
     print(json.dumps(out, indent=2))
+    return 0
+
+
+def cmd_churn(args) -> int:
+    """How much the rosters actually move - the check before any roster model."""
+    from .playerrate import roster_churn
+    from .roster import lineup_coverage, transfers
+
+    contests, summary = _contests(args)
+    print(
+        json.dumps(
+            {
+                "training_set": summary,
+                "coverage": lineup_coverage(contests),
+                "churn": roster_churn(contests),
+                "transfers": transfers(contests, top=args.top),
+            },
+            indent=2,
+        )
+    )
     return 0
 
 
@@ -401,10 +490,15 @@ def _write_predictions(path: Path, predictions) -> None:
 
 def cmd_tune(args) -> int:
     """Grid-search the chosen model on a validation window that ends before the test."""
-    from .backtest import DEFAULT_GRID, MAP_GRID, tune_grid
+    from .backtest import DEFAULT_GRID, MAP_GRID, ROSTER_GRID, tune_grid
 
     contests, summary = _contests(args)
-    grid = MAP_GRID if args.model.startswith("map-") else DEFAULT_GRID
+    if args.model in ROSTER_MODELS:
+        grid = ROSTER_GRID
+    elif args.model.startswith("map-"):
+        grid = MAP_GRID
+    else:
+        grid = DEFAULT_GRID
     if args.model == "map-glicko":
         # Glicko derives its own learning rate, so there is no k to search.
         grid = {k: v for k, v in grid.items() if k not in ("k", "team_map_k")}
@@ -444,7 +538,7 @@ def cmd_compare(args) -> int:
     from .backtest import calibration, compare_models, walk_forward
 
     contests, summary = _contests(args)
-    models = args.models or ["match-elo", "map-elo", "map-glicko"]
+    models = args.models or list(ALL_MODELS)
     out = {
         "training_set": summary,
         "evaluation": {
@@ -575,17 +669,19 @@ def _add_model_args(p, models: bool = False) -> None:
             "--models",
             nargs="+",
             default=None,
-            choices=["match-elo", "map-elo", "map-glicko"],
-            help="models to score head to head (default: all three)",
+            choices=list(ALL_MODELS),
+            help="models to score head to head (default: every one)",
         )
     p.add_argument(
         "--model",
         default="map-elo",
-        choices=["match-elo", "map-elo", "map-glicko"],
+        choices=list(ALL_MODELS),
         help=(
             "match-elo: one rating per team, fitted on who won the series. "
             "map-elo (default): fitted on individual maps, composed into a "
-            "series. map-glicko: map-level, with an uncertainty term"
+            "series. map-glicko: map-level, with an uncertainty term. "
+            "roster-elo: map-level, able to blend in player ratings. "
+            "player-elo: the same with team strength taken from the lineup"
         ),
     )
     p.add_argument("--tier", default="t1", help="event tier to fit on: t1 (default) or all")
@@ -662,6 +758,64 @@ def _add_model_args(p, models: bool = False) -> None:
             "compose the series from the maps actually played. Not available "
             "before a veto, so this measures what knowing them would be worth "
             "rather than being a usable forecast"
+        ),
+    )
+
+    # -- roster / player ratings (--model roster-elo / player-elo)
+    p.add_argument(
+        "--player-k",
+        type=float,
+        default=None,
+        help="learning rate of each player's rating, per map played",
+    )
+    p.add_argument(
+        "--player-weight",
+        type=float,
+        default=None,
+        help=(
+            "share of a team's strength taken from the mean rating of its "
+            "lineup; 0 ignores the roster, 1 ignores the team id"
+        ),
+    )
+    p.add_argument(
+        "--player-prior-maps",
+        type=float,
+        default=None,
+        help="maps a player needs before his rating is trusted (shrinkage)",
+    )
+    p.add_argument(
+        "--player-season-regression",
+        type=float,
+        default=None,
+        help="season-break regression for player ratings (defaults to the team one)",
+    )
+    p.add_argument(
+        "--continuity-shrink",
+        type=float,
+        default=None,
+        help=(
+            "how far a team rating is pulled to the mean when its lineup has "
+            "changed since the results that earned it"
+        ),
+    )
+    p.add_argument(
+        "--perf-weight",
+        type=float,
+        default=None,
+        help=(
+            "weight on the mean player-rating gap in the learning target, "
+            "alongside the win and the round share"
+        ),
+    )
+    p.add_argument("--perf-scale", type=float, default=None,
+                   help="mean player-rating gap that counts as clearly better")
+    p.add_argument(
+        "--use-known-lineup",
+        action="store_true",
+        help=(
+            "forecast from the lineup actually fielded rather than the last one "
+            "seen. A day-of forecast has this; a pre-tournament bracket does "
+            "not, so it measures what knowing the lineup is worth"
         ),
     )
 
@@ -759,7 +913,21 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ratings", help="fit Elo ratings and print the strength table")
     _add_model_args(p)
     p.add_argument("--top", type=int, default=30)
+    p.add_argument(
+        "--min-player-maps",
+        type=int,
+        default=30,
+        help="maps a player needs to appear in the player table",
+    )
     p.set_defaults(func=cmd_ratings)
+
+    p = sub.add_parser(
+        "churn",
+        help="how often tier-1 rosters change, and who moved between teams",
+    )
+    _add_model_args(p)
+    p.add_argument("--top", type=int, default=20)
+    p.set_defaults(func=cmd_churn)
 
     p = sub.add_parser(
         "backtest",

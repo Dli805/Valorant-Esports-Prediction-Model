@@ -47,6 +47,44 @@ class Odds:
 
 
 @dataclass
+class PlayerStat:
+    """One player's line on one scoreboard of a match.
+
+    vlr prints a scoreboard per map *and* a combined one for the whole series.
+    Both are stored, distinguished by ``map_order``: ``0`` is the series total
+    (vlr's "All Maps" tab), ``1..n`` are the individual maps in playing order.
+    The ``map_order == 0`` rows are the match's **lineup** - five players per
+    team, which is the thing a rating built on results alone cannot see.
+
+    ``team`` is 1 or 2, the same numbering as the parent match, so a model
+    never has to care which way round vlr listed the teams.
+    """
+
+    match_id: int
+    map_order: int  # 0 = the whole series, 1..n = that map
+    team: int  # 1 or 2
+    player_id: Optional[int]
+    player_name: Optional[str]
+    team_tag: Optional[str] = None  # the short tag vlr prints under the name
+    agents: Optional[str] = None  # comma-separated, in the order vlr lists them
+    rating2: Optional[float] = None  # vlr's own composite "Rating 2.0"
+    acs: Optional[float] = None  # average combat score
+    kills: Optional[int] = None
+    deaths: Optional[int] = None
+    assists: Optional[int] = None
+    kd_diff: Optional[int] = None
+    kast_pct: Optional[float] = None  # kill/assist/trade/survive %, 0-100
+    adr: Optional[float] = None  # average damage per round
+    hs_pct: Optional[float] = None  # headshot %, 0-100
+    first_kills: Optional[int] = None
+    first_deaths: Optional[int] = None
+    fk_diff: Optional[int] = None
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
 class MatchStub:
     """A match as listed on /matches, /matches/results or an event page."""
 
@@ -105,9 +143,11 @@ class Match:
     veto_note: Optional[str] = None
     maps: list[MapResult] = field(default_factory=list)
     odds: list[Odds] = field(default_factory=list)
+    players: list[PlayerStat] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         d = asdict(self)
         d.pop("maps", None)
         d.pop("odds", None)
+        d.pop("players", None)
         return d
