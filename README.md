@@ -114,6 +114,30 @@ command: `--min-year 2022`, more `--pages`, a `--name-filter` that lets
 Challengers and Game Changers in, or `--exclude-name` to keep a circuit out. `valpred events` prints the per-event record, which is
 where to look if an event came out short.
 
+### Running it in parallel, then merging
+
+The slow part of a backfill is being polite: one request every 1.5 seconds. A
+full tier-1 re-scrape is ~1,800 match pages, so about 90 minutes in one process.
+SQLite allows one writer at a time, so the way to go faster is one process per
+season window, each with **its own database file**, merged afterwards:
+
+```bash
+valpred --db data/y2022-23.sqlite backfill --pages 62 --min-year 2022 --max-year 2023 ... &
+valpred --db data/y2024.sqlite    backfill --pages 62 --min-year 2024 --max-year 2024 ... &
+valpred --db data/main.sqlite     backfill --pages 62 --min-year 2025 --max-year 2026 ... &
+wait
+valpred --db data/main.sqlite merge data/y2022-23.sqlite data/y2024.sqlite
+```
+
+They share the HTTP cache, so the event listing pages are fetched once and read
+from disk by the others. `merge` is idempotent for the same reason the ingest
+is — every table has a primary key and rows are replaced rather than appended —
+so merging the same file twice changes nothing.
+
+Three streams at 1.5-2.0s each was comfortable for vlr (no 429s, no retries) and
+cut the re-scrape to ~35 minutes. Do not push this much further: the delay
+exists so the scrape stays a guest on someone else's server.
+
 ### Completed runs
 
 **2024–2026 seasons** (2026-12-05), tier-1 only:
@@ -138,6 +162,23 @@ valpred backfill --pages 62 --min-year 2022 --max-year 2026 \
 The name filter drops the year here on purpose: see below. 71 new events
 (52 already done were skipped for free), 4,179 new matches, 0 failures,
 4,385 downloads in ~75 minutes.
+
+**Re-scraped for the map-level model** (2026-12-10), tier-1 only, three
+parallel windows merged as above:
+
+```bash
+valpred backfill --pages 62 --min-year <window> --max-year <window> \
+  --name-filter 'VCT [0-9]{4}|Champions Tour [0-9]{4}|Valorant Masters\b|Valorant Champions [0-9]{4}|LOCK//IN' \
+  --exclude-name 'Game Changers'
+```
+
+61 events, 2,294 matches, **5,747 maps**, 2,982 odds rows, 229 teams,
+2022-01-08 → 2026-11-01, nothing failed, ~1,770 downloads in ~35 minutes
+wall-clock across three processes. The year is kept in the name filter this
+time, which is why the count is lower than the run above: it leaves out the
+2022 Challengers-era events that the tier-1 cut discards at modelling time
+anyway. The match-level Elo scores 0.6611 on this database against 0.6612 on
+the previous one, which is the check that the re-scrape reproduced it.
 
 Database after both runs:
 
@@ -230,27 +271,57 @@ tests use a fake session.
 
 ## The rating model
 
-The second layer is in place: a team-strength rating, a match win probability,
-and a walk-forward backtest scored against the bookmaker prices.
+The second layer is in place: team-strength ratings, a match win probability,
+and a walk-forward backtest scored against the bookmaker prices. Three models
+share one interface and one backtest — a **match-level Elo**, a **map-level
+Elo** (the default), and a **map-level Glicko** that also carries how sure it is.
 
 ```bash
 valpred ratings --top 20                       # the strength table
-valpred backtest --eval-from 2025-01-01 --calibration --by-season
-valpred tune --eval-from 2023-07-01 --eval-to 2025-01-01
-valpred predict "G2 Esports" "Sentinels"       # one match-up, current ratings
+valpred compare --eval-from 2025-01-01 --calibration   # all three vs the market
+valpred backtest --model map-elo --eval-from 2025-01-01 --calibration --by-season
+valpred tune --model map-elo --eval-from 2023-07-01 --eval-to 2025-01-01
+valpred predict "G2 Esports" "Sentinels" --best-of 5   # per map, then composed
 ```
 
 | Module | Job |
 | --- | --- |
-| `valpred.dataset` | matches → the time-ordered list of contests a rating replays, plus the season and tier cuts |
-| `valpred.rate` | Elo: one rating per team, rating gap → win probability |
-| `valpred.backtest` | the walk-forward loop, log loss / Brier / calibration, and the market comparison |
+| `valpred.dataset` | matches (and their maps) → the time-ordered list of contests a rating replays, plus the season and tier cuts |
+| `valpred.rate` | match-level Elo: one rating per team, rating gap → win probability |
+| `valpred.maprate` | map-level Elo, per-(team, map) offsets, and the Bo3/Bo5 composition maths |
+| `valpred.glicko` | Glicko-1 over maps: a rating *and* a rating deviation, so the learning rate is derived and idleness costs confidence |
+| `valpred.backtest` | the walk-forward loop, log loss / Brier / calibration, the market comparison, and head-to-head model scoring |
 
-**[docs/modelling.md](docs/modelling.md) explains the concepts** — what a rating
-system is doing, why Elo rather than Bradley-Terry, why log loss and Brier score
-rather than accuracy, why a walk-forward split rather than a random one, and
-what the odds benchmark does and does not prove. **[docs/results.md](docs/results.md)**
-has the numbers from the runs.
+**The docs explain the concepts, not just the changes:**
+
+- **[docs/modelling.md](docs/modelling.md)** — what a rating system is doing,
+  why Elo rather than Bradley-Terry, why log loss and Brier score rather than
+  accuracy, why a walk-forward split rather than a random one, and what the odds
+  benchmark does and does not prove.
+- **[docs/map-modelling.md](docs/map-modelling.md)** — why maps are the better
+  unit, why composing maps into a series raises confidence (and what it assumes
+  about independence), how per-map team strength is shrunk toward zero so a
+  three-game sample cannot shout, and what Glicko's uncertainty term buys.
+- **[docs/results.md](docs/results.md)** and
+  **[docs/results-maps.md](docs/results-maps.md)** — the numbers, including what
+  did *not* work and why that was informative.
+
+Where it stands on the held-out 2025-2026 window (1,033 matches, nothing tuned
+on them):
+
+| | log loss ↓ | Brier ↓ | accuracy ↑ |
+| --- | --- | --- | --- |
+| Always 50% | 0.6931 | 0.2500 | — |
+| Match Elo | 0.6611 | 0.2345 | 60.7% |
+| **Map Elo** | **0.6576** | **0.2329** | **61.5%** |
+| Map Glicko | 0.6580 | 0.2329 | 60.5% |
+| Bookmakers (5% margin assumed) | 0.6158 | 0.2143 | 64.8% |
+
+Rating maps rather than matches is a small, statistically real gain (paired 95%
+CI [−0.0065, −0.0004] of log loss) and does not close the gap to the market.
+What the map model adds is precision, not reach: see
+[docs/results-maps.md](docs/results-maps.md) for why, which is the most useful
+thing in it.
 
 Three things are worth knowing before reading either:
 
@@ -287,10 +358,10 @@ What that asks of the data, and how the pipeline answers it:
   rather than names, because vlr names get re-branded mid-season while the id
   stays put.
 - **A choice of contest.** `matches` gives one result per series; `maps` gives
-  one per map, so rating on maps gives roughly 2.3× the data and allows per-map
-  ratings (a team that is strong on Lotus and weak on Icebox). The model fitted
-  so far rates series; the map score feeds into it only through
-  `--margin-weight`, and a map-level rating is the next step.
+  one per map, which is 2.5× the data. Both are now modelled: the match-level
+  Elo rates series (with the map score entering through `--margin-weight`), and
+  the map-level models rate individual maps and compose the series probability
+  back out of them. See [docs/map-modelling.md](docs/map-modelling.md).
 - **Margin, not just the winner.** `maps` keeps round scores, so a 13-3 can
   count as stronger evidence than a 13-11, and the half scores are there if
   side strength turns out to matter.
@@ -317,8 +388,19 @@ ORDER BY m.scheduled_at;
 2. ~~A team rating with a backtest against the stored odds.~~ Done: `valpred
    ratings` / `backtest` / `tune` / `predict`, explained in
    [docs/modelling.md](docs/modelling.md).
-3. Map-level ratings — `maps` holds 2.3× the results and per-map strength is
-   real — with the series probability composed from map probabilities.
-4. Uncertainty per rating (Glicko), which matters when a roster has sat idle.
-5. Monte Carlo group and bracket simulation, turning match probabilities into
+3. ~~Map-level ratings with the series probability composed from map
+   probabilities.~~ Done: `valpred ratings/backtest/compare --model map-elo`,
+   explained in [docs/map-modelling.md](docs/map-modelling.md). Worth 0.0035 of
+   log loss and ~1 point of accuracy; per-map team strength (map pools) turned
+   out not to be measurable at this sample size.
+4. ~~Uncertainty per rating (Glicko).~~ Done: `--model map-glicko`. It scores
+   level with map Elo and says something useful on the way — much of the spread
+   in an Elo table is estimation noise, so a bracket simulator should propagate
+   uncertainty rather than simulate from point estimates.
+5. **Roster information.** The diagnosis in
+   [docs/results-maps.md](docs/results-maps.md) points here from three
+   directions: the real spread of tier-1 strength is small, the market is 0.042
+   of log loss ahead, and the matches it prices at 93% are usually about *who is
+   actually playing*. Player data is on the same vlr pages and is not parsed yet.
+6. Monte Carlo group and bracket simulation, turning match probabilities into
    the tournament outcome odds a Pick'ems sheet asks for.

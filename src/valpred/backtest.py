@@ -81,12 +81,34 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Callable, Iterable, Optional, Sequence
+from typing import Any, Callable, Iterable, Optional, Protocol, Sequence
 
 from .dataset import Contest
 from .rate import EloConfig, EloRater
 
 EPS = 1e-15
+
+
+class SeriesModel(Protocol):
+    """What the backtest needs of a model, and nothing more.
+
+    Three methods: forecast a series, learn it, and say how much it has seen of
+    a team (so inexperienced teams can be left out of the scores). Everything
+    in :mod:`valpred.rate`, :mod:`valpred.maprate` and :mod:`valpred.glicko`
+    satisfies it, which is what makes the models comparable on exactly the same
+    matches, in exactly the same order.
+    """
+
+    name: str
+
+    def predict_match(self, contest: Contest) -> float:
+        ...
+
+    def update_match(self, contest: Contest) -> None:
+        ...
+
+    def games(self, team: int) -> int:
+        ...
 
 
 @dataclass(frozen=True)
@@ -168,14 +190,20 @@ def walk_forward(
     eval_to: Optional[str] = None,
     min_games: int = 5,
     vig: float = 0.0,
-    rater: EloRater | None = None,
-) -> tuple[list[Prediction], EloRater]:
+    rater: Any = None,
+    model: Any = None,
+) -> tuple[list[Prediction], Any]:
     """Replay contests in order, forecasting each one before learning it.
 
-    Returns the forecasts that fall inside the evaluation window, and the rater
+    Returns the forecasts that fall inside the evaluation window, and the model
     as it stands after the last contest (its ratings are the current ones).
+
+    ``model`` is anything satisfying :class:`SeriesModel` — a match-level Elo, a
+    map-level Elo, or Glicko. With neither ``model`` nor ``rater`` given it
+    builds a match-level Elo from ``config``, which keeps the original
+    behaviour.
     """
-    rater = rater or EloRater(config)
+    rater = model or rater or EloRater(config)
     predictions: list[Prediction] = []
     for contest in contests:
         in_window = (eval_from is None or contest.date >= eval_from) and (
@@ -185,7 +213,7 @@ def walk_forward(
             rater.games(contest.team1) >= min_games and rater.games(contest.team2) >= min_games
         )
         if in_window and experienced:
-            p1 = rater.predict(contest.team1, contest.team2)
+            p1 = rater.predict_match(contest)
             predictions.append(
                 Prediction(
                     match_id=contest.match_id,
@@ -205,7 +233,7 @@ def walk_forward(
             )
         # The update always happens, inside the window or not: matches before
         # eval_from are the burn-in that gives the ratings something to say.
-        rater.update(contest)
+        rater.update_match(contest)
     return predictions, rater
 
 
@@ -302,6 +330,20 @@ DEFAULT_GRID = {
 }
 
 
+# The map-level grid. ``k`` is lower than the match-level one because a map
+# rater gets 2.3 updates per match, ``correlation`` asks how independent the
+# maps of a series really are, and ``team_map_k`` asks whether per-map team
+# strength survives contact with the sample size (0 switches it off).
+MAP_GRID = {
+    "k": (12.0, 16.0, 20.0, 28.0, 36.0),
+    "scale": (300.0, 400.0, 500.0),
+    "margin_weight": (0.0, 0.5, 1.0),
+    "season_regression": (0.0, 0.25, 0.5),
+    "correlation": (0.0, 0.15, 0.3),
+    "team_map_k": (0.0, 2.0, 5.0),
+}
+
+
 def tune(
     contests: Sequence[Contest],
     eval_from: str,
@@ -348,3 +390,90 @@ def tune(
                         }
                     )
     return sorted(results, key=lambda r: r["log_loss"])
+
+
+# -- comparing several models on the same matches ----------------------------
+
+
+def compare_models(
+    contests: Sequence[Contest],
+    builders: dict[str, Callable[[], Any]],
+    eval_from: Optional[str] = None,
+    eval_to: Optional[str] = None,
+    min_games: int = 5,
+    vig: float = 0.0,
+) -> dict:
+    """Walk every model forward over the same contests and score them together.
+
+    Each model gets its own fresh state and sees the matches in the same order,
+    so the comparison is paired: on the common set of matches every model
+    priced, each one's loss comes from the same results. That is what makes "the
+    map model beats the match model by 0.03 of log loss" a statement about the
+    models rather than about which matches each happened to cover.
+    """
+    runs = {
+        label: walk_forward(
+            contests,
+            model=build(),
+            eval_from=eval_from,
+            eval_to=eval_to,
+            min_games=min_games,
+            vig=vig,
+        )[0]
+        for label, build in builders.items()
+    }
+    common: Optional[set[int]] = None
+    for preds in runs.values():
+        ids = {p.match_id for p in preds}
+        common = ids if common is None else (common & ids)
+    common = common or set()
+    out: dict[str, Any] = {"scored": len(common), "models": {}}
+    for label, preds in runs.items():
+        shared = [p for p in preds if p.match_id in common]
+        out["models"][label] = compare(shared)
+    first = next(iter(runs.values()), [])
+    if first:
+        out["window"] = {"first": first[0].date, "last": first[-1].date}
+    return out
+
+
+# -- a grid search that works for any model ----------------------------------
+
+
+def tune_grid(
+    contests: Sequence[Contest],
+    build: Callable[..., Any],
+    grid: dict[str, Sequence],
+    eval_from: str,
+    eval_to: Optional[str] = None,
+    min_games: int = 5,
+    top: Optional[int] = None,
+) -> list[dict]:
+    """Try every combination in ``grid``, scored by walk-forward log loss.
+
+    ``build(**params)`` makes a fresh model for one combination. The window
+    given here is the *validation* window and must end before the window the
+    headline numbers come from: with enough settings tried, one of them fits
+    the noise of whatever period it was chosen on, so a setting picked on the
+    test window would make the test meaningless.
+    """
+    import itertools
+
+    keys = list(grid)
+    results: list[dict] = []
+    for values in itertools.product(*(grid[k] for k in keys)):
+        params = dict(zip(keys, values))
+        preds, _ = walk_forward(
+            contests,
+            model=build(**params),
+            eval_from=eval_from,
+            eval_to=eval_to,
+            min_games=min_games,
+        )
+        s = score([(p.model_p1, p.outcome) for p in preds])
+        if s is None:
+            continue
+        results.append({**params, "n": s.n, "log_loss": round(s.log_loss, 4),
+                        "brier": round(s.brier, 4), "accuracy": round(s.accuracy, 4)})
+    results.sort(key=lambda r: r["log_loss"])
+    return results[:top] if top else results

@@ -172,3 +172,64 @@ def test_unknown_tier_is_an_error(tmp_path):
     db = build_db(tmp_path / "h.sqlite", [row(1, "2025-05-01 10:00:00", T1)])
     with pytest.raises(ValueError):
         load_contests(db, tier="tier-one")
+
+
+# -- map detail --------------------------------------------------------------
+
+
+def add_maps(path, rows):
+    """rows: (match_id, order, name, winner, rounds1, rounds2, picked_by)."""
+    conn = sqlite3.connect(path)
+    for r in rows:
+        conn.execute(
+            "INSERT INTO maps (match_id, map_order, map_name, winner, team1_score, "
+            "team2_score, picked_by) VALUES (?,?,?,?,?,?,?)",
+            r,
+        )
+    conn.commit()
+    conn.close()
+    return path
+
+
+def test_maps_load_in_order_with_the_match_team_numbering(tmp_path):
+    db = build_db(tmp_path / "m.sqlite", [row(1, "2025-05-01 10:00:00", T1, s1=2, s2=1)])
+    add_maps(
+        db,
+        [
+            (1, 2, "Bind", 2, 9, 13, 2),
+            (1, 1, "Ascent", 1, 13, 7, 1),
+            (1, 3, "Haven", 1, 13, 11, None),
+        ],
+    )
+    (contest,) = load_contests(db)
+    assert [m.map_name for m in contest.maps] == ["Ascent", "Bind", "Haven"]
+    assert [m.outcome for m in contest.maps] == [1.0, 0.0, 1.0]
+    assert contest.maps[0].round_share1 == pytest.approx(13 / 20)
+    assert contest.maps[2].picked_by is None  # the decider is nobody's pick
+
+
+def test_maps_without_a_winner_are_dropped(tmp_path):
+    """Forfeits and unplayed maps are not evidence about strength."""
+    db = build_db(tmp_path / "m2.sqlite", [row(1, "2025-05-01 10:00:00", T1)])
+    add_maps(db, [(1, 1, "Ascent", 1, 13, 7, 1), (1, 2, "Bind", None, None, None, 2)])
+    (contest,) = load_contests(db)
+    assert len(contest.maps) == 1
+
+
+def test_with_maps_false_skips_the_map_query(tmp_path):
+    db = build_db(tmp_path / "m3.sqlite", [row(1, "2025-05-01 10:00:00", T1)])
+    add_maps(db, [(1, 1, "Ascent", 1, 13, 7, 1)])
+    (contest,) = load_contests(db, with_maps=False)
+    assert contest.maps == ()
+
+
+def test_summary_counts_maps_per_match(tmp_path):
+    db = build_db(
+        tmp_path / "m4.sqlite",
+        [row(1, "2025-05-01 10:00:00", T1), row(2, "2025-05-02 10:00:00", T1)],
+    )
+    add_maps(db, [(1, 1, "Ascent", 1, 13, 7, 1), (1, 2, "Bind", 1, 13, 9, 2)])
+    s = summarise(load_contests(db))
+    assert s["maps"] == 2
+    assert s["maps_per_match"] == 1.0
+    assert s["matches_with_map_detail"] == 1
