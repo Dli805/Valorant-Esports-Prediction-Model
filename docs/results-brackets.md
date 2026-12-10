@@ -152,16 +152,17 @@ So `--sweep-sd` replays the same 46 events at a range of uncertainty widths.
 `sd_scale` multiplies every team's standard deviation: **0** is the point
 estimate, **1** takes Glicko's own rating deviation at face value.
 
-At 4,000 runs per event, one internally consistent sweep:
+At 6,000 runs per event, so the ends of the sweep are the same two runs as
+section 1's `point` and `sampled` rows:
 
 | `sd_scale` | Champion log loss | Champion Brier | RPS | Top-4 log loss | Final log loss |
 | --- | --- | --- | --- | --- | --- |
-| **0.0** | **2.4024** | **0.9010** | 0.1599 | **0.5814** | 0.4002 |
-| 0.25 | 2.4280 | 0.9032 | **0.1598** | 0.5838 | **0.4000** |
-| 0.5 | 2.4818 | 0.9128 | 0.1607 | 0.5872 | 0.4026 |
-| 0.75 | 2.5256 | 0.9237 | 0.1621 | 0.5911 | 0.4049 |
-| 1.0 | 2.5555 | 0.9334 | 0.1632 | 0.5946 | 0.4086 |
-| 1.5 | 2.6381 | 0.9510 | 0.1656 | 0.6024 | 0.4160 |
+| **0.0** | **2.3945** | **0.8999** | 0.1599 | **0.5815** | **0.3994** |
+| 0.25 | 2.4230 | 0.9029 | **0.1598** | 0.5834 | 0.4000 |
+| 0.5 | 2.4758 | 0.9125 | 0.1607 | 0.5871 | 0.4022 |
+| 0.75 | 2.5186 | 0.9231 | 0.1618 | 0.5903 | 0.4047 |
+| 1.0 | 2.5512 | 0.9325 | 0.1630 | 0.5940 | 0.4080 |
+| 1.5 | 2.6351 | 0.9501 | 0.1655 | 0.6024 | 0.4160 |
 
 Monotone, on every score, in the same direction, and the total span from 0 to 1.5
 is 0.24 of champion log loss — sixteen times the seed-to-seed noise measured in
@@ -215,8 +216,8 @@ finding does not depend on which model supplies the uncertainty.
 
 ### An interesting corollary about where the `rd` belongs
 
-Glicko's point-estimate variant (2.4024 champion log loss, 0.1599 RPS, 0.5814
-top four at 4,000 runs) beats Elo's (2.4477, 0.1604, 0.5857) on all three,
+Glicko's point-estimate variant (2.3945 champion log loss, 0.1599 RPS, 0.5815
+top four) beats Elo's (2.4477, 0.1604, 0.5857 at 4,000 runs) on all three,
 although the two are indistinguishable per match (0.6580 vs 0.6576, inside the
 paired confidence interval). Taken with the sweep, that suggests a clean
 statement:
@@ -303,6 +304,6 @@ valpred --db vlr.sqlite simulate "Valorant Champions 2026" --model map-glicko --
 ```
 
 Each replay takes about 90 seconds for 46 events at 4,000 runs, or about 135
-seconds at 6,000. Everything is seeded, tiebreak coin flips included, so a
+seconds at 6,000, so the six-point sweep is roughly fifteen minutes. Everything is seeded, tiebreak coin flips included, so a
 re-run at the same `--runs` and `--seed` reproduces these figures exactly;
 section 1 says what changing the seed is worth.
