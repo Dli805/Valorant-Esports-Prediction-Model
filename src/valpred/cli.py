@@ -160,6 +160,238 @@ def cmd_export(args) -> int:
     return 0
 
 
+def _contests(args):
+    from .dataset import load_contests, summarise
+
+    contests = load_contests(
+        args.db,
+        tier=args.tier,
+        include=args.include_event,
+        exclude=args.exclude_event,
+        min_season=args.min_season,
+        max_season=args.max_season,
+    )
+    if not contests:
+        raise SystemExit(
+            f"no finished matches in {args.db} for tier {args.tier!r}. "
+            "Run `valpred backfill` first, or widen --tier / --include-event."
+        )
+    return contests, summarise(contests)
+
+
+def _elo_config(args):
+    from .rate import EloConfig
+
+    return EloConfig(
+        k=args.k,
+        scale=args.scale,
+        provisional_k=args.provisional_k,
+        provisional_matches=args.provisional_matches,
+        season_regression=args.season_regression,
+        margin_weight=args.margin_weight,
+    )
+
+
+def cmd_ratings(args) -> int:
+    """Fit Elo over the window and print the current strength table."""
+    from .rate import EloRater, team_names
+
+    contests, summary = _contests(args)
+    rater = EloRater(_elo_config(args)).fit(contests)
+    names = team_names(contests)
+    table = [
+        {
+            "rank": i + 1,
+            "team": names.get(team, str(team)),
+            "team_id": team,
+            "rating": round(rating, 1),
+            "matches": games,
+        }
+        for i, (team, rating, games) in enumerate(rater.leaderboard(min_games=args.min_games))
+        if i < args.top
+    ]
+    print(json.dumps({"training_set": summary, "config": _config_dict(args), "ratings": table}, indent=2))
+    return 0
+
+
+def _config_dict(args) -> dict:
+    cfg = _elo_config(args)
+    return {
+        "k": cfg.k,
+        "scale": cfg.scale,
+        "provisional_k": cfg.provisional_k,
+        "provisional_matches": cfg.provisional_matches,
+        "season_regression": cfg.season_regression,
+        "margin_weight": cfg.margin_weight,
+    }
+
+
+def cmd_backtest(args) -> int:
+    """Walk-forward backtest: predict each match from the past only, then score."""
+    from .backtest import calibration, compare, walk_forward
+
+    contests, summary = _contests(args)
+    predictions, _ = walk_forward(
+        contests,
+        _elo_config(args),
+        eval_from=args.eval_from,
+        eval_to=args.eval_to,
+        min_games=args.min_games,
+        vig=args.vig,
+    )
+    if not predictions:
+        raise SystemExit(
+            f"no matches to score from {args.eval_from}; the window may be empty "
+            "or --min-games too high"
+        )
+    out = {
+        "training_set": summary,
+        "config": _config_dict(args),
+        "evaluation": {
+            "from": args.eval_from,
+            "to": args.eval_to,
+            "min_games": args.min_games,
+            "assumed_vig": args.vig,
+            "scored": len(predictions),
+            "first": predictions[0].date,
+            "last": predictions[-1].date,
+        },
+        "scores": compare(predictions),
+    }
+    if args.by_season:
+        seasons = sorted({p.season for p in predictions})
+        out["by_season"] = {
+            str(s): compare([p for p in predictions if p.season == s]) for s in seasons
+        }
+    if args.calibration:
+        out["calibration"] = {
+            "model": calibration(predictions, bins=args.bins),
+            "market": calibration(
+                predictions,
+                key=lambda p: p.market_p,
+                outcome=lambda p: p.market_outcome,
+                bins=args.bins,
+            ),
+        }
+    print(json.dumps(out, indent=2))
+    if args.out_csv:
+        _write_predictions(args.out_csv, predictions)
+        print(f"wrote {len(predictions)} predictions to {args.out_csv}", file=sys.stderr)
+    return 0
+
+
+def _write_predictions(path: Path, predictions) -> None:
+    import csv
+    from dataclasses import asdict
+
+    path = Path(path)
+    if path.parent and str(path.parent) not in ("", "."):
+        path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [asdict(p) for p in predictions]
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def cmd_tune(args) -> int:
+    """Grid-search Elo's knobs on a validation window that ends before the test."""
+    from .backtest import tune
+
+    contests, summary = _contests(args)
+    results = tune(
+        contests,
+        eval_from=args.eval_from,
+        eval_to=args.eval_to,
+        base=_elo_config(args),
+        min_games=args.min_games,
+    )
+    print(
+        json.dumps(
+            {
+                "training_set": summary,
+                "validation_window": {"from": args.eval_from, "to": args.eval_to},
+                "best": results[: args.top],
+                "worst": results[-3:],
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def cmd_predict(args) -> int:
+    """Win probability for a match-up, from the ratings as they stand now."""
+    from .rate import EloRater, team_names
+
+    contests, summary = _contests(args)
+    rater = EloRater(_elo_config(args)).fit(contests)
+    names = team_names(contests)
+    lookup = {name.casefold(): team for team, name in names.items()}
+
+    def resolve(token: str) -> int:
+        if token.isdigit() and int(token) in names:
+            return int(token)
+        if token.casefold() in lookup:
+            return lookup[token.casefold()]
+        hits = [t for n, t in lookup.items() if token.casefold() in n]
+        if len(hits) == 1:
+            return hits[0]
+        if not hits:
+            raise SystemExit(f"no rated team matches {token!r}")
+        raise SystemExit(
+            f"{token!r} matches several teams: "
+            + ", ".join(sorted(names[t] for t in hits)[:8])
+        )
+
+    a, b = resolve(args.team_a), resolve(args.team_b)
+    p = rater.predict(a, b)
+    print(
+        json.dumps(
+            {
+                "as_of": summary["last"],
+                "team_a": {"name": names.get(a), "id": a, "rating": round(rater.rating(a), 1),
+                           "matches": rater.games(a)},
+                "team_b": {"name": names.get(b), "id": b, "rating": round(rater.rating(b), 1),
+                           "matches": rater.games(b)},
+                "p_team_a_wins": round(p, 4),
+                "p_team_b_wins": round(1 - p, 4),
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _add_model_args(p) -> None:
+    """Options shared by every command that fits a rating."""
+    p.add_argument("--tier", default="t1", help="event tier to fit on: t1 (default) or all")
+    p.add_argument("--include-event", default=None, help="regex on event name, overrides --tier")
+    p.add_argument("--exclude-event", default=None, help="regex on event name to drop")
+    p.add_argument("--min-season", type=int, default=None)
+    p.add_argument("--max-season", type=int, default=2026, help="last season to train on")
+    # The defaults are the settings `valpred tune` picked on the 2023-07 to
+    # 2024-12 validation window; the textbook Elo starting point is
+    # --k 24 --scale 400 --margin-weight 0 --season-regression 0.
+    p.add_argument("--k", type=float, default=48.0, help="Elo learning rate")
+    p.add_argument("--scale", type=float, default=400.0, help="rating points per 10:1 odds")
+    p.add_argument("--provisional-k", type=float, default=None)
+    p.add_argument("--provisional-matches", type=int, default=0)
+    p.add_argument(
+        "--season-regression",
+        type=float,
+        default=0.5,
+        help="fraction each rating is pulled to the mean at a season break",
+    )
+    p.add_argument(
+        "--margin-weight",
+        type=float,
+        default=1.0,
+        help="0 counts only the winner, 1 counts the share of maps won",
+    )
+    p.add_argument("--min-games", type=int, default=5, help="matches a team needs to be scored")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="valpred", description=__doc__)
     parser.add_argument("--db", type=Path, default=DEFAULT_DB_PATH, help="SQLite file to write")
@@ -232,6 +464,46 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("export", help="dump tables to CSV")
     p.add_argument("--out-dir", type=Path, default=Path("data/exports"))
     p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("ratings", help="fit Elo ratings and print the strength table")
+    _add_model_args(p)
+    p.add_argument("--top", type=int, default=30)
+    p.set_defaults(func=cmd_ratings)
+
+    p = sub.add_parser(
+        "backtest",
+        help="walk-forward backtest of the win probabilities against the market",
+    )
+    _add_model_args(p)
+    p.add_argument("--eval-from", default="2023-01-01", help="start scoring here; earlier matches are burn-in")
+    p.add_argument("--eval-to", default=None)
+    p.add_argument("--by-season", action="store_true", help="also score each season separately")
+    p.add_argument("--calibration", action="store_true", help="print the calibration table")
+    p.add_argument("--bins", type=int, default=10)
+    p.add_argument(
+        "--vig",
+        type=float,
+        default=0.05,
+        help=(
+            "assumed bookmaker margin divided out of the posted price; vlr "
+            "publishes one side only, so it cannot be measured from the data"
+        ),
+    )
+    p.add_argument("--out-csv", type=Path, default=None, help="write every prediction to CSV")
+    p.set_defaults(func=cmd_backtest)
+
+    p = sub.add_parser("tune", help="grid-search Elo settings on a validation window")
+    _add_model_args(p)
+    p.add_argument("--eval-from", default="2023-07-01")
+    p.add_argument("--eval-to", default="2025-01-01", help="keep later seasons unseen")
+    p.add_argument("--top", type=int, default=10)
+    p.set_defaults(func=cmd_tune)
+
+    p = sub.add_parser("predict", help="win probability for one match-up")
+    _add_model_args(p)
+    p.add_argument("team_a")
+    p.add_argument("team_b")
+    p.set_defaults(func=cmd_predict)
 
     return parser
 

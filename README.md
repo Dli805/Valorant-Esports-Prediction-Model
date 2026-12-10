@@ -228,16 +228,56 @@ pytest
 The suite runs entirely offline: parser tests read saved vlr pages, and the HTTP
 tests use a fake session.
 
-## What a rating model needs from this
+## The rating model
 
-The next piece is a team rating (Elo or Glicko). Both are the same idea: every
-team carries a number, the gap between two numbers becomes a win probability,
-and after each result the winner's number goes up and the loser's goes down by
-an amount that depends on how surprising the result was. Glicko adds a second
-number per team, how *uncertain* the rating is, which matters here because
-Valorant rosters sit idle between stages and then change.
+The second layer is in place: a team-strength rating, a match win probability,
+and a walk-forward backtest scored against the bookmaker prices.
 
-What that asks of the data:
+```bash
+valpred ratings --top 20                       # the strength table
+valpred backtest --eval-from 2025-01-01 --calibration --by-season
+valpred tune --eval-from 2023-07-01 --eval-to 2025-01-01
+valpred predict "G2 Esports" "Sentinels"       # one match-up, current ratings
+```
+
+| Module | Job |
+| --- | --- |
+| `valpred.dataset` | matches → the time-ordered list of contests a rating replays, plus the season and tier cuts |
+| `valpred.rate` | Elo: one rating per team, rating gap → win probability |
+| `valpred.backtest` | the walk-forward loop, log loss / Brier / calibration, and the market comparison |
+
+**[docs/modelling.md](docs/modelling.md) explains the concepts** — what a rating
+system is doing, why Elo rather than Bradley-Terry, why log loss and Brier score
+rather than accuracy, why a walk-forward split rather than a random one, and
+what the odds benchmark does and does not prove. **[docs/results.md](docs/results.md)**
+has the numbers from the runs.
+
+Three things are worth knowing before reading either:
+
+- **The tier cut is on the event, not the date.** `--tier t1` is the franchised
+  circuit (VCT league play, Masters, Champions, LOCK//IN) and excludes
+  Challengers, Ascension and Game Changers. The 2022 Challengers circuit ran
+  open brackets down to amateur rosters — 3,691 matches and 1,647 teams in one
+  season — so a rating fitted on everything would mostly be rating amateurs.
+- **The season cut is on the event name.** `--max-season 2026` keeps the VCT
+  2027 Kickoff qualifiers out even though they were played in late 2026.
+- **The bookmaker prices are one-sided.** vlr prints one team's price per book,
+  and on 99% of matches it is the eventual winner's. That is still enough to
+  score the market on log loss and Brier — those need only the probability of
+  what happened — but it is not a two-way market, so the margin is assumed
+  (`--vig`, 5% by default) rather than measured, and the market is never used as
+  a forecast. Details in docs/modelling.md §4.
+
+## What a rating model needs from the data
+
+A rating is one number per team: the gap between two numbers becomes a win
+probability, and after each result the winner's number goes up and the loser's
+goes down by an amount that depends on how surprising the result was. Elo is
+what `valpred rate` implements; Glicko would add a second number per team, how
+*uncertain* the rating is, which matters here because Valorant rosters sit idle
+between stages and then change.
+
+What that asks of the data, and how the pipeline answers it:
 
 - **One row per contest, in time order.** Ratings are updated by replaying
   results chronologically, so the training set is `matches` sorted by
@@ -247,17 +287,18 @@ What that asks of the data:
   rather than names, because vlr names get re-branded mid-season while the id
   stays put.
 - **A choice of contest.** `matches` gives one result per series; `maps` gives
-  one per map, so rating on maps gives roughly 2.3× the data and allows
-  per-map ratings (a team that is strong on Lotus and weak on Icebox). The plan
-  is a map-level rating, with series probability built up from map
-  probabilities.
+  one per map, so rating on maps gives roughly 2.3× the data and allows per-map
+  ratings (a team that is strong on Lotus and weak on Icebox). The model fitted
+  so far rates series; the map score feeds into it only through
+  `--margin-weight`, and a map-level rating is the next step.
 - **Margin, not just the winner.** `maps` keeps round scores, so a 13-3 can
   count as stronger evidence than a 13-11, and the half scores are there if
   side strength turns out to matter.
-- **Something to score against.** `odds` holds pre-match bookmaker prices.
-  Converted to probabilities they are a strong baseline: a backtest compares
-  the model's probabilities and the market's against what happened, on log loss
-  and Brier score, over matches the model never trained on.
+- **Something to score against.** `odds` holds pre-match bookmaker prices, one
+  side per book. Converted to probabilities they are a strong baseline: the
+  backtest scores the market and the model against what happened, on log loss
+  and Brier score, over matches the model never trained on. See the one-sided
+  caveat above.
 
 A concrete training-set query, the window applied both ways:
 
@@ -273,6 +314,11 @@ ORDER BY m.scheduled_at;
 ## Next steps
 
 1. ~~Backfill past VCT seasons by event id.~~ Done: `valpred backfill`.
-2. Team and map ratings (Elo/Glicko) with a backtest against the stored odds.
-3. Monte Carlo group and bracket simulation, turning map/match probabilities into
+2. ~~A team rating with a backtest against the stored odds.~~ Done: `valpred
+   ratings` / `backtest` / `tune` / `predict`, explained in
+   [docs/modelling.md](docs/modelling.md).
+3. Map-level ratings — `maps` holds 2.3× the results and per-map strength is
+   real — with the series probability composed from map probabilities.
+4. Uncertainty per rating (Glicko), which matters when a roster has sat idle.
+5. Monte Carlo group and bracket simulation, turning match probabilities into
    the tournament outcome odds a Pick'ems sheet asks for.
