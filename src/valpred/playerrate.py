@@ -295,9 +295,16 @@ class RosterElo:
         return self.explain_match(contest)[0]
 
     def leaderboard(self, min_games: int = 1) -> list[tuple[int, float, int]]:
+        """Teams by the strength the model actually forecasts with.
+
+        Not by ``self.ratings``: with ``player_weight`` at 0.9 the team rating
+        is a tenth of the answer, so a table of team ratings would not be the
+        model's own opinion of who is strongest. This is the blend, evaluated
+        on each team's last known lineup.
+        """
         rows = [
-            (team, rating, self.played.get(team, 0))
-            for team, rating in self.ratings.items()
+            (team, self.strength(team, self.last_lineup(team)), self.played.get(team, 0))
+            for team in self.ratings
             if self.played.get(team, 0) >= min_games
         ]
         return sorted(rows, key=lambda r: r[1], reverse=True)

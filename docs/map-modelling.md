@@ -200,4 +200,6 @@ valpred predict --model map-elo "G2 Esports" "Sentinels" --best-of 5
 ```
 
 `--model map-elo` is the default everywhere. The numbers these produced are in
-[results-maps.md](results-maps.md).
+[results-maps.md](results-maps.md), and the follow-up those numbers pointed to
+— rating the five players instead of the team — is in
+[roster-modelling.md](roster-modelling.md).

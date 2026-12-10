@@ -218,19 +218,26 @@ TUNED: dict[str, dict] = {
         "scale": 300.0,
         "margin_weight": 0.5,
         "season_regression": 0.5,
-        "player_k": 20.0,
+        "player_k": 32.0,
         "player_weight": 0.0,
         "perf_weight": 0.0,
     },
-    # Same machinery, roster parts switched on at their fitted values.
+    # Same machinery, roster parts switched on at their fitted values. The team
+    # knobs are left at map-elo's so the only difference from the baseline is
+    # the roster; player_weight 0.9 was the log-loss winner on validation, with
+    # 0.8-1.0 a plateau, i.e. the team component adds nothing measurable once
+    # the five players are rated. perf_weight stayed at 0: the per-player
+    # scoreboard did not beat the round score it was meant to improve on.
     "player-elo": {
         "k": 20.0,
         "scale": 300.0,
         "margin_weight": 0.5,
         "season_regression": 0.5,
-        "player_k": 20.0,
-        "player_weight": 1.0,
+        "player_k": 32.0,
+        "player_weight": 0.9,
         "player_prior_maps": 20.0,
+        "player_season_regression": 0.25,
+        "perf_weight": 0.0,
     },
 }
 
@@ -628,7 +635,21 @@ def cmd_predict(args) -> int:
     if hasattr(model, "explain_match"):
         # Map models answer per map first, then compose. Showing both makes the
         # mechanism visible: a modest map edge becomes a larger series edge.
-        p_map = model.map_probability(a, b)
+        if hasattr(model, "last_lineup"):
+            # A roster model needs to be told which five it is pricing; the
+            # honest pre-match answer is each team's last known lineup.
+            lineups = {k: model.last_lineup(t) for k, t in (("team_a", a), ("team_b", b))}
+            p_map = model.map_probability(a, b, lineups["team_a"], lineups["team_b"])
+            from .roster import player_names
+
+            known = player_names(args.db)
+            for key, lineup in lineups.items():
+                out[key]["lineup"] = [known.get(pid, str(pid)) for pid in lineup]
+                out[key]["strength"] = round(
+                    model.strength({"team_a": a, "team_b": b}[key], lineup), 1
+                )
+        else:
+            p_map = model.map_probability(a, b)
         out["p_team_a_wins_one_map"] = round(p_map, 4)
         out["per_series"] = {}
         for bo in (1, 3, 5):
