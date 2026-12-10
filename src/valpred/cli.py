@@ -90,6 +90,7 @@ def cmd_backfill(args) -> int:
             min_date=min_date,
             max_date=max_date,
             name_filter=args.name_filter,
+            exclude_name=args.exclude_name,
             max_season=args.max_year,
             region=args.region,
             max_events=args.max_events,
@@ -203,6 +204,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--name-filter",
         default=None,
         help="only events whose name matches this regex, e.g. 'VCT|Masters|Champions'",
+    )
+    p.add_argument(
+        "--exclude-name",
+        default=None,
+        help="drop events whose name matches this regex, e.g. 'Game Changers'",
     )
     p.add_argument("--region", default=None, help="vlr region filter id, e.g. 1 for EMEA")
     p.add_argument("--max-events", type=int, default=None)

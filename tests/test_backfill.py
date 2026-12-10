@@ -201,3 +201,21 @@ def test_backfill_skips_next_season_events_on_the_name(tmp_path, events_html):
         assert store.event_backfill_state(3183) == "season_out_of_window"
     # the listing page only: no event page, no match pages
     assert len(session.calls) == 1
+
+
+def test_backfill_exclude_name_wins_over_the_filter(tmp_path, events_html):
+    pages = {"https://www.vlr.gg/events": FakeResponse(text=events_html)}
+    client, session = _client(tmp_path, pages)
+    with Store(tmp_path / "t.sqlite") as store:
+        totals = backfill_events(
+            client,
+            store,
+            pages=1,
+            name_filter="VCT 2027: EMEA Kickoff - Europe Qualifier Playoffs",
+            exclude_name="Kickoff",
+        )
+        assert totals["events_ingested"] == 0
+        # excluded on the name, so not even its season is looked at
+        assert totals["events_skipped_name"] == totals["events_seen"]
+        assert totals["events_skipped_season"] == 0
+    assert len(session.calls) == 1
