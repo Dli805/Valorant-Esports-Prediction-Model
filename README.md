@@ -24,6 +24,10 @@ valpred export                   # dump every table to data/exports/*.csv
 valpred compare --eval-from 2025-01-01        # every rating model, head to head
 valpred predict "Paper Rex" "G2 Esports"      # a win probability, with lineups
 valpred churn                                 # how much the rosters move
+
+valpred format "Masters London"               # the tournament format, read off the data
+valpred simulate "Masters London"             # who wins the event, how often
+valpred event-backtest --eval-from 2024-01-01 --compare   # score the finish distributions
 ```
 
 The data lands in `data/valorant.sqlite` (override with `--db`), which is
@@ -367,6 +371,58 @@ Three things are worth knowing before reading either:
   (`--vig`, 5% by default) rather than measured, and the market is never used as
   a forecast. Details in docs/modelling.md §4.
 
+## The bracket simulator
+
+The third layer turns match probabilities into the thing a Pick'ems actually
+asks for: **who wins the event, who makes playoffs, who finishes top four.**
+That is a Monte Carlo simulation — play the tournament 20,000 times and count —
+and it needs one thing no rating model has, the shape of the tournament.
+
+```bash
+valpred format "Valorant Champions 2026" --fixtures     # the inferred format
+valpred simulate "Valorant Champions 2026" --model map-glicko --runs 20000
+valpred simulate "Masters London" --sd-scale 1 --compare-sampling
+valpred event-backtest --model map-glicko --eval-from 2024-01-01 --compare
+valpred event-backtest --eval-from 2024-01-01 --sweep-sd 0 0.25 0.5 1.0
+```
+
+**The format comes from the data, not from a hand-written catalogue.** vlr
+labels every match with its round (`Group Stage: Opening (A)`, `Playoffs: Lower
+Final`, `Swiss Stage: Round 2 (1-0)`), and inside a bracket who plays whom is
+decided in advance by the structure — so the realised bracket is a faithful
+picture of it. Following each team's path through a stage recovers the wiring in
+three lines, with no notion of "quarterfinal" anywhere: if a team won its
+previous match in the stage, this side of the fixture is `WinnerOf(previous)`;
+if it lost, `LoserOf(previous)`; if it has no previous match, it entered here.
+That reconstructs single elimination, double elimination, GSL groups of four,
+brackets with byes, Swiss and round-robin, and it read all 46 events of
+2024-2026 without a catalogue.
+
+The concepts are in [docs/bracket-simulation.md](docs/bracket-simulation.md) —
+the slot graph, reverse order of elimination, the two kinds of uncertainty,
+ranked probability score, and why the format-only baseline is the one that
+matters. The numbers are in [docs/results-brackets.md](docs/results-brackets.md).
+
+**What the backtest found**, replaying 46 events blind from ratings frozen at
+each event's first match:
+
+| | Champion log loss | RPS | Top-4 log loss |
+| --- | --- | --- | --- |
+| point estimate | **2.3945** | **0.1599** | **0.5815** |
+| sampled ratings | 2.5512 | 0.1630 | 0.5940 |
+| format only | 2.4696 | 0.1737 | 0.6152 |
+| uniform | 2.4872 | 0.1813 | — |
+
+The ratings beat the format-only baseline on every score, so they add real
+tournament-level skill, and the pooled markers are calibrated to three decimal
+places. But **propagating the rating uncertainty through the bracket makes the
+forecast worse, monotonically** — the opposite of what step 4 below expected.
+The mechanism is real (drawing the ratings moves a single series by 0.4 points
+and the title by three times that), but the event forecast is already too flat
+to be improved by flattening: the largest title probability over four seasons
+was 0.41. `--sd-scale` therefore defaults to 0, chosen by the sweep rather than
+set as an off switch.
+
 ## What a rating model needs from the data
 
 A rating is one number per team: the gap between two numbers becomes a win
@@ -440,9 +496,22 @@ ORDER BY m.scheduled_at;
    after three or more roster changes — and tier-1 teams simply keep the same
    five in 88% of their matches. Knowing *today's* lineup rather than the last
    one seen is worth 0.0004.
-6. **Monte Carlo group and bracket simulation**, turning match probabilities
-   into the tournament outcome odds a Pick'ems sheet asks for — and propagating
-   rating *uncertainty* through the bracket rather than simulating from point
-   estimates, which is where Glicko's finding in step 4 pays off. Four rating
-   systems now land within 0.005 of each other while the market is 0.040
-   better, so the next gain is unlikely to be a fifth.
+6. ~~Monte Carlo group and bracket simulation, propagating rating uncertainty
+   through the bracket.~~ Done: `valpred format` / `simulate` /
+   `event-backtest`, explained in
+   [docs/bracket-simulation.md](docs/bracket-simulation.md). The simulator is
+   sound — formats are read off the data for 46 of 46 events, the pooled
+   markers are calibrated to three decimals, and the ratings beat a
+   format-only baseline on every score. The uncertainty propagation is a
+   measured **no**: the sweep in
+   [docs/results-brackets.md](docs/results-brackets.md) is monotone and picks
+   zero, because a forecast whose largest title probability over four seasons
+   is 0.41 cannot be improved by flattening it further.
+7. **A two-sided pre-match price from a bookmaker API.** This is now the only
+   outstanding lead, and the bracket work made it more pressing rather than
+   less. vlr publishes one side of each price and no outright event price at
+   all, so the event backtest has a uniform baseline where it should have a
+   market one. Everything measured so far says the gap is resolution: the
+   market's 0.04 per match, compounded over six rounds, is exactly the 0.41
+   ceiling above. Four rating systems land within 0.005 of each other, so the
+   next gain is not a fifth.
