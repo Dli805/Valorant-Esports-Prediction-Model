@@ -17,6 +17,7 @@ from .ingest import (
     iter_results_stubs,
     iter_upcoming_stubs,
 )
+from .simulate import DEFAULT_RATING_SD, DEFAULT_REF_GAMES
 from .store import DEFAULT_DB_PATH, Store
 
 
@@ -677,6 +678,222 @@ def cmd_predict(args) -> int:
     return 0
 
 
+def _event_rows(args, contests):
+    """The matches of the one event a ``simulate`` call is about.
+
+    An event can be named by its vlr id or by a piece of its name, because the
+    id is what the data uses and the name is what a person remembers.
+    """
+    from .eventfmt import events_in
+
+    by_event = events_in(contests, min_matches=args.min_matches)
+    if not by_event:
+        raise SystemExit("no event in this database has enough matches to have a format")
+    token = str(args.event)
+    if token.isdigit() and int(token) in by_event:
+        return by_event[int(token)]
+    hits = {
+        eid: rows
+        for eid, rows in by_event.items()
+        if token.casefold() in (rows[0].event_name or "").casefold()
+    }
+    if len(hits) == 1:
+        return next(iter(hits.values()))
+    if not hits:
+        recent = sorted(by_event.values(), key=lambda r: r[0].date, reverse=True)[:8]
+        raise SystemExit(
+            f"no event matches {token!r}. Recent events: "
+            + "; ".join(f"{r[0].event_id} {r[0].event_name}" for r in recent)
+        )
+    # Several matched: the most recent one is almost always what was meant, but
+    # say so rather than pick silently.
+    raise SystemExit(
+        f"{token!r} matches several events: "
+        + "; ".join(
+            f"{rows[0].event_id} {rows[0].event_name}"
+            for rows in sorted(hits.values(), key=lambda r: r[0].date, reverse=True)[:8]
+        )
+    )
+
+
+def cmd_format(args) -> int:
+    """Show the format inferred for an event, with no simulation."""
+    from .eventfmt import infer_tournament, realised_finish
+
+    contests, _ = _contests(args)
+    rows = _event_rows(args, contests)
+    tournament = infer_tournament(rows, draw=args.draw)
+    names = tournament.names
+    out = {
+        "format": tournament.describe(),
+        "matches": len(rows),
+        "actual_finish": [
+            [names.get(t, str(t)) for t in block] for block in realised_finish(rows)
+        ],
+    }
+    if args.fixtures:
+        out["fixtures"] = [
+            {
+                "stage": stage.name,
+                "key": f.key,
+                "round": f.label,
+                "bo": f.best_of,
+                "side1": _slot_text(f.side1, names),
+                "side2": _slot_text(f.side2, names),
+            }
+            for stage in tournament.stages
+            for f in stage.fixtures
+        ]
+    print(json.dumps(out, indent=2))
+    return 0
+
+
+def _slot_text(slot, names: dict) -> str:
+    from .tournament import Entrant, LoserOf, Placed, WinnerOf
+
+    if isinstance(slot, Entrant):
+        return names.get(slot.team, str(slot.team))
+    if isinstance(slot, WinnerOf):
+        return f"winner of {slot.fixture}"
+    if isinstance(slot, LoserOf):
+        return f"loser of {slot.fixture}"
+    if isinstance(slot, Placed):
+        return f"#{slot.position} of {slot.stage}"
+    return str(slot)
+
+
+def cmd_simulate(args) -> int:
+    """Simulate an event and print the finish distribution a Pick'ems needs."""
+    from .eventfmt import infer_tournament, realised_finish
+    from .simulate import compare_sampling, match_probability_shift, simulate_event
+
+    contests, summary = _contests(args)
+    rows = _event_rows(args, contests)
+    first = rows[0].date
+    # Everything before the event's first match, and nothing else: a bracket
+    # forecast is made before a ball is bowled, so the ratings freeze here.
+    history = [c for c in contests if c.date < first] if not args.use_all else contests
+    if not history:
+        raise SystemExit(
+            f"no matches before {first[:10]}, so there is nothing to rate this event from"
+        )
+    model = _build_model(args).fit(history)
+    tournament = infer_tournament(rows, draw=args.draw)
+    forecast = simulate_event(
+        tournament,
+        model,
+        runs=args.runs,
+        seed=args.seed,
+        sample=args.sd_scale > 0,
+        rating_sd=args.rating_sd,
+        ref_games=args.ref_games,
+        sd_scale=args.sd_scale,
+        as_of=first,
+    )
+    out = {
+        "training_set": summary,
+        "config": _model_config_dict(args),
+        "forecast_as_of": first,
+        "fitted_on": len(history),
+        **forecast.as_dict(top=args.top),
+    }
+    names = tournament.names
+    actual = realised_finish(rows)
+    if actual:
+        out["actual_finish"] = [[names.get(t, str(t)) for t in b] for b in actual[:4]]
+    if args.compare_sampling:
+        out["sampling_experiment"] = compare_sampling(
+            tournament,
+            model,
+            runs=args.runs,
+            seed=args.seed,
+            rating_sd=args.rating_sd,
+            ref_games=args.ref_games,
+            sd_scale=args.sd_scale or 1.0,
+            as_of=first,
+        )
+        out["per_match_shift"] = match_probability_shift(
+            model,
+            tournament.entrants,
+            draws=max(200, args.runs // 10),
+            seed=args.seed,
+            rating_sd=args.rating_sd,
+            ref_games=args.ref_games,
+        )
+    print(json.dumps(out, indent=2))
+    return 0
+
+
+def cmd_event_backtest(args) -> int:
+    """Replay past events the model never saw and score the finish distributions."""
+    from .eventbacktest import (
+        compare_variants,
+        replay_events,
+        summarise_replay,
+        sweep_sd_scale,
+    )
+
+    contests, summary = _contests(args)
+    notes: list[str] = []
+
+    def log(line: str) -> None:
+        notes.append(line)
+        logging.info(line)
+
+    common = dict(
+        eval_from=args.eval_from,
+        eval_to=args.eval_to,
+        runs=args.runs,
+        seed=args.seed,
+        rating_sd=args.rating_sd,
+        ref_games=args.ref_games,
+        sd_scale=args.sd_scale,
+        draw=args.draw,
+        min_matches=args.min_matches,
+        min_history=args.min_history,
+    )
+    out = {
+        "training_set": summary,
+        "config": _model_config_dict(args),
+        "evaluation": {**{k: v for k, v in common.items()}, "model": args.model},
+    }
+    if args.sweep_sd:
+        scales = tuple(args.sweep_sd)
+        out["sd_scale_sweep"] = sweep_sd_scale(
+            contests,
+            lambda: _build_model(args),
+            scales=scales,
+            on_event=log,
+            **{k: v for k, v in common.items() if k != "sd_scale"},
+        )
+    elif args.compare:
+        out["scores"] = compare_variants(
+            contests,
+            lambda: _build_model(args),
+            bins=args.bins,
+            on_event=log,
+            **{k: v for k, v in common.items() if k != "sd_scale"},
+        )
+    else:
+        outcomes = replay_events(
+            contests,
+            lambda: _build_model(args),
+            sample=args.sd_scale > 0,
+            on_event=log,
+            **common,
+        )
+        if not outcomes:
+            raise SystemExit(
+                f"no event could be replayed from {args.eval_from}. Widen the window, "
+                "or lower --min-history."
+            )
+        out["scores"] = summarise_replay(outcomes, bins=args.bins)
+        out["events"] = [o.as_dict() for o in outcomes]
+    out["log"] = notes
+    print(json.dumps(out, indent=2))
+    return 0
+
+
 def _add_model_args(p, models: bool = False) -> None:
     """Options shared by every command that fits a rating.
 
@@ -851,6 +1068,53 @@ def _add_model_args(p, models: bool = False) -> None:
     )
 
 
+def _add_sim_args(p) -> None:
+    """Options shared by the simulator and its backtest."""
+    p.add_argument("--runs", type=int, default=20000, help="simulated tournaments")
+    p.add_argument("--seed", type=int, default=0, help="rng seed, so a run is reproducible")
+    p.add_argument(
+        "--rating-sd",
+        type=float,
+        default=DEFAULT_RATING_SD,
+        help=(
+            "rating points of uncertainty per team, for a model with no notion "
+            "of its own. Glicko supplies its own rd and ignores this"
+        ),
+    )
+    p.add_argument(
+        "--ref-games",
+        type=float,
+        default=DEFAULT_REF_GAMES,
+        help="matches at which --rating-sd applies; it scales as sqrt(ref/games)",
+    )
+    p.add_argument(
+        "--sd-scale",
+        type=float,
+        default=0.0,
+        help=(
+            "multiply every team's rating uncertainty by this before drawing a "
+            "rating table per simulated run. 0 is the point estimate, 1 takes "
+            "the model's own posterior at face value. The default is 0 because "
+            "the event backtest chose it: see docs/results-brackets.md"
+        ),
+    )
+    p.add_argument(
+        "--draw",
+        default="full",
+        choices=["full", "observed"],
+        help=(
+            "full: simulate every stage, feeding later brackets from simulated "
+            "standings. observed: take each stage's entrants as they really were"
+        ),
+    )
+    p.add_argument(
+        "--min-matches",
+        type=int,
+        default=8,
+        help="matches an event needs before it is treated as having a format",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="valpred", description=__doc__)
     parser.add_argument("--db", type=Path, default=DEFAULT_DB_PATH, help="SQLite file to write")
@@ -997,6 +1261,74 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("team_b")
     p.add_argument("--best-of", type=int, default=3, choices=[1, 3, 5])
     p.set_defaults(func=cmd_predict)
+
+    p = sub.add_parser(
+        "format",
+        help="show the tournament format inferred for one event",
+    )
+    _add_model_args(p)
+    p.add_argument("event", help="vlr event id, or part of the event name")
+    p.add_argument("--draw", default="full", choices=["full", "observed"])
+    p.add_argument("--min-matches", type=int, default=8)
+    p.add_argument("--fixtures", action="store_true", help="list every fixture and its slots")
+    p.set_defaults(func=cmd_format)
+
+    p = sub.add_parser(
+        "simulate",
+        help="simulate an event and print who wins it, how often",
+    )
+    _add_model_args(p)
+    _add_sim_args(p)
+    p.add_argument("event", help="vlr event id, or part of the event name")
+    p.add_argument("--top", type=int, default=16)
+    p.add_argument(
+        "--use-all",
+        action="store_true",
+        help=(
+            "fit on every match in the database, including the event's own. "
+            "Dishonest as a forecast; useful only for inspecting the machinery"
+        ),
+    )
+    p.add_argument(
+        "--compare-sampling",
+        action="store_true",
+        help="also run the event without the rating draw, and report the difference",
+    )
+    p.set_defaults(func=cmd_simulate)
+
+    p = sub.add_parser(
+        "event-backtest",
+        help="replay past events blind and score the simulated finish distributions",
+    )
+    _add_model_args(p)
+    _add_sim_args(p)
+    p.add_argument("--eval-from", default="2024-01-01", help="replay events starting here")
+    p.add_argument("--eval-to", default=None)
+    p.add_argument(
+        "--min-history",
+        type=int,
+        default=200,
+        help="matches the ratings must be fitted on before an event is replayed",
+    )
+    p.add_argument(
+        "--compare",
+        action="store_true",
+        help="also score the point-estimate and format-only variants",
+    )
+    p.add_argument(
+        "--sweep-sd",
+        type=float,
+        nargs="+",
+        default=None,
+        metavar="SCALE",
+        help=(
+            "replay the same events at each of these uncertainty scales, to "
+            "measure how much uncertainty the event forecast wants. 0 is the "
+            "point estimate, 1 the model's own posterior"
+        ),
+    )
+    p.add_argument("--bins", type=int, default=5)
+    p.set_defaults(func=cmd_event_backtest)
 
     return parser
 
