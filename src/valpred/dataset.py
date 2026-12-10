@@ -72,6 +72,39 @@ DEFAULT_MAX_SEASON = 2026
 
 
 @dataclass(frozen=True)
+class MapContest:
+    """One map inside a series, as a map-level rating model sees it.
+
+    ``winner`` is 1 or 2, meaning the match's team1 or team2 — the same
+    numbering the parent :class:`Contest` uses, so a map rater never has to
+    care which way round vlr listed the teams. ``picked_by`` is 1, 2, or
+    ``None`` for the decider, which nobody picks.
+    """
+
+    map_order: int
+    map_name: Optional[str]
+    winner: int
+    rounds1: int
+    rounds2: int
+    picked_by: Optional[int] = None
+
+    @property
+    def outcome(self) -> float:
+        """1.0 if team1 won the map, 0.0 if team2 did."""
+        return 1.0 if self.winner == 1 else 0.0
+
+    @property
+    def round_share1(self) -> float:
+        """Team1's share of the rounds — the within-map margin, in [0, 1].
+
+        13-3 and 13-11 are both one map in the series score, but they are not
+        equally strong evidence, and this is the cheapest way to say so.
+        """
+        total = self.rounds1 + self.rounds2
+        return 0.5 if total <= 0 else self.rounds1 / total
+
+
+@dataclass(frozen=True)
 class Contest:
     """One match, as a rating model sees it.
 
@@ -97,6 +130,11 @@ class Contest:
     market_team: Optional[int] = None
     market_odds: Optional[float] = None
     books: int = 0
+    # The individual maps of the series, in the order they were played. Empty
+    # when the caller asked for matches only, or when vlr published no map
+    # breakdown. A match-level model ignores this; a map-level model is fitted
+    # on it, which is where the extra data comes from (2.3 maps per match).
+    maps: tuple[MapContest, ...] = ()
 
     def market_probability(self, vig: float = 0.0) -> Optional[float]:
         """The market's probability that ``market_team`` wins.
@@ -158,6 +196,36 @@ def _market_prices(conn: sqlite3.Connection) -> dict[int, tuple[int, float, int]
     return out
 
 
+def _map_results(conn: sqlite3.Connection) -> dict[int, tuple[MapContest, ...]]:
+    """Per match: its decided maps, in playing order.
+
+    Maps with no winner recorded are dropped. Those are forfeits, unplayed
+    maps of a series that ended early, and the handful of old pages vlr never
+    published a scoreboard for — none of them is evidence about strength.
+    """
+    rows = conn.execute(
+        """
+        SELECT match_id, map_order, map_name, winner, team1_score, team2_score, picked_by
+        FROM maps
+        WHERE winner IN (1, 2)
+        ORDER BY match_id, map_order
+        """
+    ).fetchall()
+    per_match: dict[int, list[MapContest]] = {}
+    for r in rows:
+        per_match.setdefault(r["match_id"], []).append(
+            MapContest(
+                map_order=r["map_order"],
+                map_name=r["map_name"],
+                winner=r["winner"],
+                rounds1=r["team1_score"] or 0,
+                rounds2=r["team2_score"] or 0,
+                picked_by=r["picked_by"],
+            )
+        )
+    return {mid: tuple(maps) for mid, maps in per_match.items()}
+
+
 def load_contests(
     db: Path | str,
     tier: str = DEFAULT_TIER,
@@ -165,6 +233,7 @@ def load_contests(
     exclude: Optional[str] = None,
     min_season: Optional[int] = None,
     max_season: int = DEFAULT_MAX_SEASON,
+    with_maps: bool = True,
 ) -> list[Contest]:
     """Read finished matches as a chronological list of contests.
 
@@ -189,6 +258,7 @@ def load_contests(
     conn.row_factory = sqlite3.Row
     try:
         market = _market_prices(conn)
+        maps = _map_results(conn) if with_maps else {}
         rows = conn.execute(
             """
             SELECT match_id, scheduled_at, event_id, event_name, best_of,
@@ -234,6 +304,7 @@ def load_contests(
                 market_team=price[0] if price else None,
                 market_odds=round(price[1], 4) if price else None,
                 books=price[2] if price else 0,
+                maps=maps.get(r["match_id"], ()),
             )
         )
     return contests
@@ -260,11 +331,15 @@ def summarise(contests: Iterable[Contest]) -> dict:
         return {"contests": 0}
     seasons: dict[int, int] = {}
     with_odds = 0
+    n_maps = 0
+    with_map_detail = 0
     teams: set[int] = set()
     events: set[int] = set()
     for c in contests:
         seasons[c.season] = seasons.get(c.season, 0) + 1
         with_odds += c.market_odds is not None
+        n_maps += len(c.maps)
+        with_map_detail += bool(c.maps)
         teams.update((c.team1, c.team2))
         if c.event_id is not None:
             events.add(c.event_id)
@@ -277,4 +352,7 @@ def summarise(contests: Iterable[Contest]) -> dict:
         "per_season": dict(sorted(seasons.items())),
         "with_market_odds": with_odds,
         "odds_coverage": round(with_odds / len(contests), 3),
+        "maps": n_maps,
+        "maps_per_match": round(n_maps / len(contests), 2),
+        "matches_with_map_detail": with_map_detail,
     }
