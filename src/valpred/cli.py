@@ -824,6 +824,118 @@ def cmd_simulate(args) -> int:
     return 0
 
 
+def cmd_forecast(args) -> int:
+    """Produce the Pick'ems answer sheet for one event, played or not.
+
+    The difference from ``simulate`` is where the bracket comes from. ``simulate``
+    infers the format from an event's *results*, which means it can only be
+    pointed at an event that has already happened. This command reads the bracket
+    vlr has published, so it works on the event you actually have to fill a
+    Pick'ems in for.
+    """
+    from .fetch import VlrClient
+    from .pickems import build_forecast, find_event, write_report
+
+    event_id, event_name = find_event(args.db, args.event)
+    contests, summary = _contests(args)
+    rows = [r for r in contests if r.event_id == event_id]
+    # The freeze: everything before the event's first scheduled match. Taken from
+    # the fixture list rather than from the results, because for an upcoming
+    # event there are no results to take it from.
+    from .pickems import event_rows
+
+    scheduled = [r["scheduled_at"] for r in event_rows(args.db, event_id) if r["scheduled_at"]]
+    first = min(scheduled)
+    history = [c for c in contests if c.date < first]
+    if len(history) < args.min_history:
+        raise SystemExit(
+            f"only {len(history)} matches before {first[:10]}: not enough to rate this event from"
+        )
+    client = _client(args)
+    html = client.get(f"/event/{event_id}")
+    out = build_forecast(
+        args.db,
+        event_id,
+        event_name,
+        html,
+        history,
+        _build_model(args),
+        runs=args.runs,
+        seed=args.seed,
+        match_uncertainty=args.match_uncertainty,
+        sd_scale=args.sd_scale,
+    )
+    out["training_set"] = summary
+    out["played_already"] = len(rows)
+    slug = args.slug or _slug(event_name)
+    paths = write_report(out, args.out, slug)
+    out["written"] = paths
+    print(json.dumps({k: v for k, v in out.items() if k != "fixtures"}, indent=2))
+    for kind, path in paths.items():
+        logging.info("wrote %s: %s", kind, path)
+    return 0
+
+
+def _slug(name: str) -> str:
+    import re as _re
+
+    return _re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def cmd_bracket_check(args) -> int:
+    """Check the published-bracket reader against events whose results are known.
+
+    The forecast depends on reading an unplayed tree correctly, and the only
+    evidence available for that is played trees: resolve every slot with the real
+    winners and losers, and ask whether each fixture ends up with the two teams
+    that really played it.
+    """
+    from .bracketpage import check_against_results
+    from .fetch import VlrClient
+
+    contests, _ = _contests(args)
+    by_event: dict[int, list] = {}
+    for c in contests:
+        by_event.setdefault(c.event_id, []).append(c)
+    client = _client(args)
+    rows = []
+    checked = agreed = 0
+    for event_id, matches in sorted(by_event.items(), key=lambda kv: kv[1][0].date):
+        if len(matches) < args.min_matches:
+            continue
+        if args.since and matches[0].date < args.since:
+            continue
+        try:
+            res = check_against_results(client.get(f"/event/{event_id}"), matches)
+        except (ValueError, KeyError, IndexError) as exc:
+            rows.append({"event": matches[0].event_name, "error": str(exc)})
+            continue
+        checked += res["checked"]
+        agreed += res["agreed"]
+        rows.append(
+            {
+                "event": matches[0].event_name,
+                "fixtures": res["fixtures"],
+                "checked": res["checked"],
+                "agreed": res["agreed"],
+                "problems": res["problems"][:5],
+            }
+        )
+    print(
+        json.dumps(
+            {
+                "events": len(rows),
+                "fixtures_checked": checked,
+                "fixtures_agreed": agreed,
+                "agreement": round(agreed / checked, 4) if checked else None,
+                "per_event": rows,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
 def cmd_event_backtest(args) -> int:
     """Replay past events the model never saw and score the finish distributions."""
     from .eventbacktest import (
@@ -848,6 +960,7 @@ def cmd_event_backtest(args) -> int:
         rating_sd=args.rating_sd,
         ref_games=args.ref_games,
         sd_scale=args.sd_scale,
+        match_uncertainty=args.match_uncertainty,
         draw=args.draw,
         min_matches=args.min_matches,
         min_history=args.min_history,
@@ -864,7 +977,7 @@ def cmd_event_backtest(args) -> int:
             lambda: _build_model(args),
             scales=scales,
             on_event=log,
-            **{k: v for k, v in common.items() if k != "sd_scale"},
+            **{k: v for k, v in common.items() if k not in ("sd_scale", "match_uncertainty")},
         )
     elif args.compare:
         out["scores"] = compare_variants(
@@ -872,7 +985,9 @@ def cmd_event_backtest(args) -> int:
             lambda: _build_model(args),
             bins=args.bins,
             on_event=log,
-            **{k: v for k, v in common.items() if k != "sd_scale"},
+            # Each variant sets its own uncertainty handling, so neither of
+            # those two can come from the shared options.
+            **{k: v for k, v in common.items() if k not in ("sd_scale", "match_uncertainty")},
         )
     else:
         outcomes = replay_events(
@@ -1088,6 +1203,14 @@ def _add_sim_args(p) -> None:
         help="matches at which --rating-sd applies; it scales as sqrt(ref/games)",
     )
     p.add_argument(
+        "--match-uncertainty",
+        action="store_true",
+        help=(
+            "play each series at the model's own uncertainty-aware probability "
+            "(Glicko's g(rd)) instead of a sharp logistic, with no rating draw"
+        ),
+    )
+    p.add_argument(
         "--sd-scale",
         type=float,
         default=0.0,
@@ -1295,6 +1418,45 @@ def build_parser() -> argparse.ArgumentParser:
         help="also run the event without the rating draw, and report the difference",
     )
     p.set_defaults(func=cmd_simulate)
+
+    p = sub.add_parser(
+        "forecast",
+        help="the Pick'ems answer sheet for one event, from its published bracket",
+    )
+    _add_model_args(p)
+    _add_sim_args(p)
+    p.add_argument("event", help="vlr event id, or part of the event name")
+    p.add_argument("--out", default="docs/forecasts", help="directory for the report")
+    p.add_argument("--slug", default=None, help="file name stem; defaults to the event name")
+    p.add_argument(
+        "--min-history",
+        type=int,
+        default=200,
+        help="matches the ratings must be fitted on before the event",
+    )
+    p.add_argument(
+        "--sharp",
+        action="store_false",
+        dest="match_uncertainty",
+        help=(
+            "play each series at a plain logistic of the rating gap instead of "
+            "the model's uncertainty-aware probability. The event backtest "
+            "prefers the latter, which is why it is the default here"
+        ),
+    )
+    # Measured, not assumed: over 46 events and four seeds, playing each series
+    # at the model's own g(rd)-aware probability beat the sharp logistic on
+    # champion log loss every time (mean -0.018, see docs/results-pickems.md).
+    p.set_defaults(func=cmd_forecast, match_uncertainty=True)
+
+    p = sub.add_parser(
+        "bracket-check",
+        help="check the published-bracket reader against events already played",
+    )
+    _add_model_args(p)
+    p.add_argument("--min-matches", type=int, default=8)
+    p.add_argument("--since", default=None, help="only events starting on or after this date")
+    p.set_defaults(func=cmd_bracket_check)
 
     p = sub.add_parser(
         "event-backtest",

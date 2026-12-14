@@ -28,6 +28,11 @@ valpred churn                                 # how much the rosters move
 valpred format "Masters London"               # the tournament format, read off the data
 valpred simulate "Masters London"             # who wins the event, how often
 valpred event-backtest --eval-from 2024-01-01 --compare   # score the finish distributions
+
+valpred forecast "Pacific Kickoff" --runs 20000   # the Pick'ems answer sheet, for an
+                                                  # event nobody has played yet
+valpred bracket-check                             # does the bracket reader agree with
+                                                  # the brackets that were played?
 ```
 
 The data lands in `data/valorant.sqlite` (override with `--db`), which is
@@ -44,6 +49,8 @@ git-ignored: the database is reproducible from the commands above.
 | `valpred.ingest` | Walks listings, fetches match pages, stores results |
 | `valpred.roster` | Lineups out of the database, and how much rosters move |
 | `valpred.playerrate` | Roster-aware ratings: rate the five players, not the badge |
+| `valpred.bracketpage` | vlr's *published* bracket → the same wiring, for an unplayed event |
+| `valpred.pickems` | The forecast report: per team, per fixture, markdown and CSV |
 | `valpred.cli` | The `valpred` command |
 
 Two properties matter for a backfill that may run for a long time:
@@ -423,6 +430,72 @@ to be improved by flattening: the largest title probability over four seasons
 was 0.41. `--sd-scale` therefore defaults to 0, chosen by the sweep rather than
 set as an off switch.
 
+## Filling in a Pick'ems
+
+The simulator above can only read a format from an event's **results**, which
+means it can be pointed at any event except the one you actually need: the next
+one. For VCT 2027: Pacific Kickoff, 27 of its 31 fixtures read `TBD vs TBD`, so
+there is no previous match to follow and the three-line rule has nothing to work
+with.
+
+The information is not missing, though — **vlr publishes the bracket**. The
+event page draws the whole tree before a map is played, with each slot either a
+team, or the words `Loser of 8`, or blank because the line drawn on the page
+already says where that side comes from.
+
+```bash
+valpred forecast "Pacific Kickoff" --model map-glicko --runs 20000
+valpred forecast 3176 --out docs/forecasts            # by vlr event id
+valpred bracket-check                                 # the self-check, over every past event
+```
+
+`valpred.bracketpage` reads that page: the three-digit `data-key` says which
+tree (upper / middle / lower) a fixture is in, the column says which round, and
+the pixel height says the vertical order. Loser feeds are written down, so they
+are read off. **Winner feeds never are**, because the bracket line draws them, so
+they are recovered the way your eye recovers them — inside one tree, the
+previous round's cells top to bottom fill this round's blank slots top to
+bottom. That leaves one gap, the fixture fed from a *different* tree (a grand
+final), which is joined to the nearest tree-end whose winner nothing else has
+claimed.
+
+**The self-check, and the trap in it.** A forecast built on a mis-read bracket
+is a forecast of a tournament that never existed and looks perfectly reasonable,
+so the rule is checked against brackets that were played. The catch: a finished
+page prints the *team* in every slot — vlr shows `Loser of 8` only while the slot
+is empty — so on a finished page every slot parses as a plain entrant and the
+check has no content. `valpred bracket-check` therefore puts the page back into
+its pre-event state, blanking the slots the results say were feeds and handing
+back the loser feeds, so what is tested is exactly the part that is inferred:
+**640 of 640 winner feeds over 58 events**, with one event refused outright
+because it draws two cells with the same key.
+
+The report that comes out has two kinds of number in it, and they answer
+different questions: for the opening round, where both sides are known, a plain
+series probability; for a later fixture, how often a team *reaches* it (about
+the bracket) alongside how often it wins it once there (about the match).
+Reporting only the product of those reads like a statement about the match and
+is mostly a statement about the draw.
+
+See [docs/pickems-forecast.md](docs/pickems-forecast.md) for the concepts,
+[docs/results-pickems.md](docs/results-pickems.md) for the numbers, and
+[docs/forecasts/](docs/forecasts) for the forecasts themselves.
+
+### Where the uncertainty belongs, settled
+
+The bracket work left one thread hanging. With the rating draw fitted at zero,
+each series was played at a plain logistic of the rating gap — sharper than
+anything the model claims, because Glicko's own probability is flattened by
+`g(rd)` for how little it knows. `--match-uncertainty` plays the bracket at the
+model's published probability instead, and the event backtest scores it:
+champion log loss **2.4024 → 2.3781**, the same sign in all four seeds (mean
+−0.018, sd 0.004), with placement RPS and the top-4 marker unmoved.
+
+So the two corrections are opposites, and only one pays: a rating draw is a
+*correlated* widening and made the forecast worse, `g(rd)` is an *independent*
+narrowing and makes it better. It is the default of `valpred forecast` (opt out
+with `--sharp`) and an explicit flag everywhere else.
+
 ## What a rating model needs from the data
 
 A rating is one number per team: the gap between two numbers becomes a win
@@ -507,7 +580,21 @@ ORDER BY m.scheduled_at;
    [docs/results-brackets.md](docs/results-brackets.md) is monotone and picks
    zero, because a forecast whose largest title probability over four seasons
    is 0.41 cannot be improved by flattening it further.
-7. **A two-sided pre-match price from a bookmaker API.** This is now the only
+7. ~~A forecast for an event that has not been played.~~ Done: `valpred
+   forecast` / `bracket-check`, explained in
+   [docs/pickems-forecast.md](docs/pickems-forecast.md). The bracket is read off
+   vlr's published tree rather than off results, checked at 640 of 640 winner
+   feeds over 58 past events, and the hanging thread from the simulator is
+   settled: `g(rd)` inside the per-match probability is worth 0.018 of champion
+   log loss, consistently, where propagating the same uncertainty as a rating
+   draw cost 0.24.
+8. **An announced lineup, fed to the roster model.** The flattest part of the
+   current forecast is teams with no tier-1 history at all — four of EMEA's
+   twelve. `--model player-elo` is the layer that could rate them from their
+   players, but the forecast hands it team ids and its lineup lookup is "that
+   team's last known lineup", which a new team does not have. vlr publishes
+   expected rosters for upcoming matches and the scrape already stores them.
+9. **A two-sided pre-match price from a bookmaker API.** This is now the only
    outstanding lead, and the bracket work made it more pressing rather than
    less. vlr publishes one side of each price and no outright event price at
    all, so the event backtest has a uniform baseline where it should have a
