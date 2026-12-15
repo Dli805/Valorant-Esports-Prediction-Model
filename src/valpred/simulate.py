@@ -148,6 +148,64 @@ class SampledRating:
         return composed
 
 
+@dataclass
+class ModelRating:
+    """The model's *own* match probability, uncertainty and all, no draw.
+
+    This is the third thing one can do with a rating model's uncertainty, and
+    the one PR #8 left on the table. Glicko publishes a probability that is
+    already flattened by ``g(rd)`` — the closed-form "we are not sure about
+    these two teams, so this is closer to 50-50 than the gap suggests". The
+    simulator threw that away: :class:`SampledRating` recomputes a plain
+    logistic, on the argument that a drawn rating must not also be flattened or
+    the same doubt is counted twice.
+
+    That argument is right when a rating is being drawn, and it has a hole when
+    it is not. With ``--sd-scale 0`` — the fitted default, because drawing made
+    the event forecast worse — nothing is drawn, so the uncertainty leaves the
+    forecast altogether and the bracket is played at sharp ratings the model
+    never claimed. This wrapper is the missing option: keep the point estimate,
+    and ask each series the question the *match* model would have answered.
+
+    ``g(rd)`` and a rating draw are two corrections of different shape, which is
+    why one can pay while the other does not. The draw is a correlated
+    perturbation: within a run a team is uniformly better or worse, so a run of
+    wins becomes more likely (``E[p^6] > E[p]^6``) and the title distribution
+    widens. ``g(rd)`` is a per-series flattening that moves each probability
+    toward 0.5 with no correlation at all, so it *narrows* the title
+    distribution. Whether the event forecast wants to be wider or narrower is
+    a measurement, not an argument, and it is the one the backtest settles.
+    """
+
+    base: Any
+    as_of: Optional[str] = None
+
+    def rating(self, team: int) -> float:
+        return self.base.rating(team)
+
+    def map_probability(self, a: int, b: int) -> float:
+        try:
+            return self.base.map_probability(a, b, None, as_of=self.as_of)
+        except TypeError:
+            return self.base.map_probability(a, b)
+
+    def series_probability(self, a: int, b: int, best_of: int = DEFAULT_BEST_OF) -> float:
+        """The model's published series probability, composed its own way.
+
+        ``explain_match`` is what the per-match backtest scores, so using it here
+        is what makes the comparison honest: the bracket is then being played at
+        exactly the probabilities the model is measured on, rather than at a
+        reconstruction of them.
+        """
+        try:
+            p, _ = self.base.explain_match(
+                team_a=a, team_b=b, best_of=best_of, as_of=self.as_of
+            )
+        except TypeError:
+            p, _ = self.base.explain_match(team_a=a, team_b=b, best_of=best_of)
+        return p
+
+
 def model_scale(model: Any) -> float:
     return float(getattr(model.config, "scale", 400.0))
 
@@ -199,13 +257,24 @@ def draw_ratings(
     as_of: Optional[str] = None,
     sample: bool = True,
     sd_scale: float = 1.0,
-) -> SampledRating:
+    match_uncertainty: bool = False,
+):
     """Draw one rating table: ``rating_i + Normal(0, sd_i)`` per team.
 
     ``sample=False`` returns the point estimates instead, which is the
     comparison this module is built to make rather than a mode anyone should
-    forecast with.
+    forecast with. ``match_uncertainty=True`` returns :class:`ModelRating`
+    instead — no draw, and the model's own ``g(rd)``-aware probability per
+    series. The two are mutually exclusive by construction, because together
+    they would count the same uncertainty twice.
     """
+    if match_uncertainty:
+        if sample:
+            raise ValueError(
+                "match_uncertainty and a rating draw would count the same "
+                "uncertainty twice; use one or the other"
+            )
+        return ModelRating(base=model, as_of=as_of)
     offsets = {}
     if sample:
         for team in teams:
@@ -263,6 +332,12 @@ class EventForecast:
     # P(a team reaches a given stage), keyed stage then team: the "makes
     # playoffs" question, which for a multi-stage event is the interesting one.
     reached: dict[str, dict[int, float]]
+    # Per fixture: how often each team turned up in it, and how often it won it.
+    # A Pick'ems is filled in fixture by fixture ("who wins the grand final?"),
+    # and for a fixture whose two sides are still TBD that question has no answer
+    # until the field of possible occupants is counted. For the opening round,
+    # where both sides are known, these collapse to the plain match probability.
+    fixtures: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def ranked(self) -> list[TeamForecast]:
         return sorted(self.teams, key=lambda t: (-t.champion, t.mean_place))
@@ -293,6 +368,7 @@ def simulate_event(
     ref_games: float = DEFAULT_REF_GAMES,
     as_of: Optional[str] = None,
     sd_scale: float = 1.0,
+    match_uncertainty: bool = False,
     progress: Optional[Callable[[int], None]] = None,
 ) -> EventForecast:
     """Play ``tournament`` ``runs`` times and count how often each team finishes where.
@@ -308,6 +384,7 @@ def simulate_event(
     place_sum: dict[int, float] = {t: 0.0 for t in teams}
     place_counts: dict[int, dict[int, int]] = {t: {} for t in teams}
     reached: dict[str, dict[int, int]] = {s.name: {t: 0 for t in teams} for s in tournament.stages}
+    fixture_counts: dict[str, dict[str, Any]] = {}
 
     # "Did they advance?" has to be asked per team, not per stage. In an event
     # with two parallel groups, the stage after group A is group B, and a team
@@ -324,13 +401,29 @@ def simulate_event(
 
     for run in range(runs):
         draw = draw_ratings(
-            model, teams, rng, rating_sd, ref_games, as_of, sample, sd_scale
+            model,
+            teams,
+            rng,
+            rating_sd,
+            ref_games,
+            as_of,
+            sample,
+            sd_scale,
+            match_uncertainty,
         )
 
         def p(a: int, b: int, best_of: int) -> float:
             return draw.series_probability(a, b, best_of)
 
         result = play(tournament, p, rng)
+        for played in result.matches:
+            slot = fixture_counts.setdefault(
+                played.key,
+                {"label": played.label, "stage": played.stage, "played": {}, "won": {}},
+            )
+            for team in (played.team1, played.team2):
+                slot["played"][team] = slot["played"].get(team, 0) + 1
+            slot["won"][played.winner] = slot["won"].get(played.winner, 0) + 1
         placing = result.placing()
         for team, (best, worst) in placing.items():
             if team not in place_sum:
@@ -388,6 +481,29 @@ def simulate_event(
         teams=rows,
         sampled=sample,
         reached={s: {t: c / runs for t, c in counts.items()} for s, counts in reached.items()},
+        fixtures={
+            key: {
+                "label": slot["label"],
+                "stage": slot["stage"],
+                "played": round(sum(slot["played"].values()) / (2 * runs), 4),
+                "sides": sorted(
+                    (
+                        {
+                            "team": tournament.names.get(t, str(t)),
+                            "team_id": t,
+                            "p_in": round(n / runs, 4),
+                            "p_win": round(slot["won"].get(t, 0) / runs, 4),
+                            # Conditional on being in it: the number a Pick'ems
+                            # wants once the bracket has resolved that far.
+                            "p_win_given_in": round(slot["won"].get(t, 0) / n, 4),
+                        }
+                        for t, n in slot["played"].items()
+                    ),
+                    key=lambda r: -r["p_in"],
+                ),
+            }
+            for key, slot in fixture_counts.items()
+        },
     )
 
 

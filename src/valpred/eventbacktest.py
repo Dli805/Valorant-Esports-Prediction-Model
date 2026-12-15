@@ -156,6 +156,7 @@ def replay_events(
     min_matches: int = 8,
     min_history: int = 200,
     equal_ratings: bool = False,
+    match_uncertainty: bool = False,
     on_event: Optional[Callable[[str], None]] = None,
 ) -> list[EventOutcome]:
     """Replay every event that started inside the window, forecasting each one blind.
@@ -203,6 +204,7 @@ def replay_events(
                 rating_sd=rating_sd,
                 ref_games=ref_games,
                 sd_scale=sd_scale,
+                match_uncertainty=match_uncertainty,
                 as_of=first,
             )
         except (KeyError, IndexError, ValueError) as exc:
@@ -478,6 +480,12 @@ def compare_variants(
     variants = {
         "sampled": dict(sample=True, sd_scale=sampled_sd_scale, equal_ratings=False),
         "point": dict(sample=False, sd_scale=0.0, equal_ratings=False),
+        # The same point estimates, but each series played at the model's own
+        # uncertainty-aware probability instead of a sharp logistic: g(rd) put
+        # inside the match rather than propagated as a rating draw.
+        "match-uncertainty": dict(
+            sample=False, sd_scale=0.0, equal_ratings=False, match_uncertainty=True
+        ),
         "format-only": dict(sample=False, sd_scale=0.0, equal_ratings=True),
     }
     out: dict = {"variants": {}}

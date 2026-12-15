@@ -324,14 +324,19 @@ def test_empty_input_scores_to_nothing_rather_than_crashing():
 # -- the controlled comparison ----------------------------------------------
 
 
-def test_compare_variants_runs_all_three_on_the_same_events():
+def test_compare_variants_runs_every_variant_on_the_same_events():
     history, mid = league()
     event, mid = playoff_event(mid, 2025, 5004)
     contests = sorted(history + event, key=lambda c: (c.date, c.match_id))
     out = compare_variants(
         contests, build, eval_from="2025-10-01", runs=600, min_history=50, min_matches=7
     )
-    assert set(out["variants"]) == {"sampled", "point", "format-only"}
+    assert set(out["variants"]) == {
+        "sampled",
+        "point",
+        "match-uncertainty",
+        "format-only",
+    }
     for label, scores in out["variants"].items():
         assert scores["champion"]["events"] == 1, label
 
