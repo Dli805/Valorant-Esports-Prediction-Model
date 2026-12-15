@@ -256,13 +256,18 @@ keep in mind when the Pick'ems sheet asks about both.
 
 ## What to try next, in the order these results suggest
 
-1. **Roster information.** The diagnosis points at it from three directions:
-   the spread of real strength is small, the market is 0.042 ahead, and high
-   market prices are usually about who is actually playing. Player-level data is
-   on the same vlr match pages and is not parsed yet. A rating that can tell
-   "this team with these five" from "this team with a stand-in" is the first
-   thing that could plausibly reach 90%+ honestly.
-2. **The tournament simulator.** It needs no further match-model accuracy to be
+1. ~~**Roster information.**~~ **Done, and the answer is a qualified no** —
+   see [results-rosters.md](results-rosters.md). The lineups were scraped and
+   `--model player-elo` rates the five players rather than the badge. It did
+   reach 90%+ honestly: the top-end forecast moved from 88.5% to 90.3% and the
+   rating spread from 150 to 190 points, so the ceiling diagnosed below was not
+   fixed. But the held-out log loss improved by only 0.0013, inside the noise,
+   because tier-1 teams field the same five in 88% of their matches. The gain is
+   eleven times larger on the matches played after three or more roster changes,
+   and those are 2.7% of the window.
+2. **The tournament simulator.** Now the clear front-runner, with four rating
+   systems landing inside 0.005 of each other. It needs no further match-model
+   accuracy to be
    worth building, and Glicko's narrower spread is a warning it should heed:
    propagate uncertainty rather than simulating from point estimates. A Pick'ems
    sheet asks "who reaches playoffs", and a 61.5%-accurate match model is

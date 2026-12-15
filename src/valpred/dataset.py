@@ -87,6 +87,11 @@ class MapContest:
     rounds1: int
     rounds2: int
     picked_by: Optional[int] = None
+    # Mean vlr "Rating 2.0" of each team's five players on this map, when the
+    # scoreboard was published. A performance measure rather than a result: it
+    # says *how* the map was won, which the round score only hints at.
+    perf1: Optional[float] = None
+    perf2: Optional[float] = None
 
     @property
     def outcome(self) -> float:
@@ -102,6 +107,12 @@ class MapContest:
         """
         total = self.rounds1 + self.rounds2
         return 0.5 if total <= 0 else self.rounds1 / total
+
+    def perf_gap(self) -> Optional[float]:
+        """Team1's mean player rating minus team2's, or None if unpublished."""
+        if self.perf1 is None or self.perf2 is None:
+            return None
+        return self.perf1 - self.perf2
 
 
 @dataclass(frozen=True)
@@ -135,6 +146,13 @@ class Contest:
     # breakdown. A match-level model ignores this; a map-level model is fitted
     # on it, which is where the extra data comes from (2.3 maps per match).
     maps: tuple[MapContest, ...] = ()
+    # The five players each team fielded, as vlr player ids, read off the
+    # match's combined scoreboard. Empty when the page published no scoreboard.
+    # This is the information a results-only rating cannot have: a stand-in, a
+    # benched star, or a roster that changed four of five players is invisible
+    # in the match result but plain here.
+    lineup1: tuple[int, ...] = ()
+    lineup2: tuple[int, ...] = ()
 
     def market_probability(self, vig: float = 0.0) -> Optional[float]:
         """The market's probability that ``market_team`` wins.
@@ -196,7 +214,10 @@ def _market_prices(conn: sqlite3.Connection) -> dict[int, tuple[int, float, int]
     return out
 
 
-def _map_results(conn: sqlite3.Connection) -> dict[int, tuple[MapContest, ...]]:
+def _map_results(
+    conn: sqlite3.Connection,
+    performance: Optional[dict[tuple[int, int], tuple[float, float]]] = None,
+) -> dict[int, tuple[MapContest, ...]]:
     """Per match: its decided maps, in playing order.
 
     Maps with no winner recorded are dropped. Those are forfeits, unplayed
@@ -211,8 +232,10 @@ def _map_results(conn: sqlite3.Connection) -> dict[int, tuple[MapContest, ...]]:
         ORDER BY match_id, map_order
         """
     ).fetchall()
+    performance = performance or {}
     per_match: dict[int, list[MapContest]] = {}
     for r in rows:
+        perf = performance.get((r["match_id"], r["map_order"]))
         per_match.setdefault(r["match_id"], []).append(
             MapContest(
                 map_order=r["map_order"],
@@ -221,9 +244,59 @@ def _map_results(conn: sqlite3.Connection) -> dict[int, tuple[MapContest, ...]]:
                 rounds1=r["team1_score"] or 0,
                 rounds2=r["team2_score"] or 0,
                 picked_by=r["picked_by"],
+                perf1=perf[0] if perf else None,
+                perf2=perf[1] if perf else None,
             )
         )
     return {mid: tuple(maps) for mid, maps in per_match.items()}
+
+
+def _lineups(conn: sqlite3.Connection) -> dict[int, tuple[tuple[int, ...], tuple[int, ...]]]:
+    """Per match: the player ids each team fielded, from the combined scoreboard.
+
+    ``map_order = 0`` is vlr's "All Maps" tab, so one row per player per match
+    however many maps they played. Ordered by descending ACS so the list reads
+    best-first, which is only cosmetic - every model treats the five as a set.
+    """
+    rows = conn.execute(
+        """
+        SELECT match_id, team, player_id
+        FROM player_stats
+        WHERE map_order = 0 AND player_id IS NOT NULL
+        ORDER BY match_id, team, COALESCE(acs, 0) DESC
+        """
+    ).fetchall()
+    per_match: dict[int, dict[int, list[int]]] = {}
+    for r in rows:
+        per_match.setdefault(r["match_id"], {}).setdefault(r["team"], []).append(
+            r["player_id"]
+        )
+    return {
+        mid: (tuple(sides.get(1, ())), tuple(sides.get(2, ())))
+        for mid, sides in per_match.items()
+    }
+
+
+def _map_performance(conn: sqlite3.Connection) -> dict[tuple[int, int], tuple[float, float]]:
+    """Per (match, map): each team's mean player rating on that map."""
+    rows = conn.execute(
+        """
+        SELECT match_id, map_order, team, AVG(rating2) AS mean_rating, COUNT(rating2) AS n
+        FROM player_stats
+        WHERE map_order > 0 AND rating2 IS NOT NULL
+        GROUP BY match_id, map_order, team
+        """
+    ).fetchall()
+    per_map: dict[tuple[int, int], dict[int, float]] = {}
+    for r in rows:
+        if r["n"] < 3:  # a half-published scoreboard is not a team average
+            continue
+        per_map.setdefault((r["match_id"], r["map_order"]), {})[r["team"]] = r["mean_rating"]
+    return {
+        key: (sides[1], sides[2])
+        for key, sides in per_map.items()
+        if 1 in sides and 2 in sides
+    }
 
 
 def load_contests(
@@ -234,6 +307,7 @@ def load_contests(
     min_season: Optional[int] = None,
     max_season: int = DEFAULT_MAX_SEASON,
     with_maps: bool = True,
+    with_players: bool = True,
 ) -> list[Contest]:
     """Read finished matches as a chronological list of contests.
 
@@ -258,7 +332,9 @@ def load_contests(
     conn.row_factory = sqlite3.Row
     try:
         market = _market_prices(conn)
-        maps = _map_results(conn) if with_maps else {}
+        lineups = _lineups(conn) if with_players else {}
+        performance = _map_performance(conn) if (with_maps and with_players) else {}
+        maps = _map_results(conn, performance) if with_maps else {}
         rows = conn.execute(
             """
             SELECT match_id, scheduled_at, event_id, event_name, best_of,
@@ -305,6 +381,8 @@ def load_contests(
                 market_odds=round(price[1], 4) if price else None,
                 books=price[2] if price else 0,
                 maps=maps.get(r["match_id"], ()),
+                lineup1=lineups.get(r["match_id"], ((), ()))[0],
+                lineup2=lineups.get(r["match_id"], ((), ()))[1],
             )
         )
     return contests
@@ -333,6 +411,9 @@ def summarise(contests: Iterable[Contest]) -> dict:
     with_odds = 0
     n_maps = 0
     with_map_detail = 0
+    with_lineups = 0
+    with_perf = 0
+    players: set[int] = set()
     teams: set[int] = set()
     events: set[int] = set()
     for c in contests:
@@ -340,6 +421,10 @@ def summarise(contests: Iterable[Contest]) -> dict:
         with_odds += c.market_odds is not None
         n_maps += len(c.maps)
         with_map_detail += bool(c.maps)
+        with_lineups += bool(c.lineup1 and c.lineup2)
+        with_perf += any(m.perf_gap() is not None for m in c.maps)
+        players.update(c.lineup1)
+        players.update(c.lineup2)
         teams.update((c.team1, c.team2))
         if c.event_id is not None:
             events.add(c.event_id)
@@ -355,4 +440,8 @@ def summarise(contests: Iterable[Contest]) -> dict:
         "maps": n_maps,
         "maps_per_match": round(n_maps / len(contests), 2),
         "matches_with_map_detail": with_map_detail,
+        "players": len(players),
+        "matches_with_lineups": with_lineups,
+        "lineup_coverage": round(with_lineups / len(contests), 3),
+        "matches_with_player_ratings": with_perf,
     }

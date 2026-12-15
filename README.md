@@ -20,6 +20,10 @@ valpred upcoming                 # the scheduled matches, to predict against
 valpred status                   # what is in the database
 valpred events                   # what the backfill has done, event by event
 valpred export                   # dump every table to data/exports/*.csv
+
+valpred compare --eval-from 2025-01-01        # every rating model, head to head
+valpred predict "Paper Rex" "G2 Esports"      # a win probability, with lineups
+valpred churn                                 # how much the rosters move
 ```
 
 The data lands in `data/valorant.sqlite` (override with `--db`), which is
@@ -31,9 +35,11 @@ git-ignored: the database is reproducible from the commands above.
 | --- | --- |
 | `valpred.fetch` | Cached, rate-limited, retrying HTTP access to vlr.gg |
 | `valpred.parse` | vlr HTML → records (match list pages and match pages) |
-| `valpred.models` | The record types: `Match`, `MapResult`, `Odds`, `MatchStub` |
+| `valpred.models` | The record types: `Match`, `MapResult`, `Odds`, `PlayerStat`, `MatchStub` |
 | `valpred.store` | SQLite schema and idempotent upserts |
 | `valpred.ingest` | Walks listings, fetches match pages, stores results |
+| `valpred.roster` | Lineups out of the database, and how much rosters move |
+| `valpred.playerrate` | Roster-aware ratings: rate the five players, not the badge |
 | `valpred.cli` | The `valpred` command |
 
 Two properties matter for a backfill that may run for a long time:
@@ -240,7 +246,14 @@ are derived into `team1_ot_rounds` / `team2_ot_rounds` with an `overtime` flag.
 calibration benchmark: a model worth trusting should beat the closing market, and
 these give something concrete to score against.
 
-`teams`, `events` — id → name lookups.
+`player_stats` — one row per player per scoreboard. `map_order` 0 is vlr's
+"All Maps" tab, which is the match **lineup** (five players per team);
+`map_order` 1..n are the individual maps. Each row carries the agent(s) played
+and the both-sides figures from the scoreboard: Rating 2.0, ACS, K/D/A, KAST,
+ADR, headshot %, and first kills/deaths. These cost no extra requests — the
+scoreboards are on the match pages the pipeline already downloads.
+
+`teams`, `events`, `players` — id → name lookups.
 
 `event_backfill` — the backfill's own record per event: season, vlr status,
 first and last match date, how many matches were listed, in the window, stored
@@ -254,7 +267,8 @@ and null scores, which is what prediction runs read.
 
 - Scores and map results come from vlr's own tables, so they are only as correct
   as vlr is. Spot checks on VCT 2027 Kickoff qualifiers matched the site exactly.
-- Player and agent-level stats are on the same pages but are not parsed yet.
+- Player stats are the both-sides figures only; vlr also publishes each number
+  split by attack and defence, which is not stored.
 - Unplayed deciders in a 2-0 Bo3 are not recorded as rows, since no map was played.
 - vlr's markup is not an API and can change. The parsers are pinned by tests
   against saved pages in `tests/fixtures/`, so a change shows up as a test failure
@@ -290,6 +304,8 @@ valpred predict "G2 Esports" "Sentinels" --best-of 5   # per map, then composed
 | `valpred.rate` | match-level Elo: one rating per team, rating gap → win probability |
 | `valpred.maprate` | map-level Elo, per-(team, map) offsets, and the Bo3/Bo5 composition maths |
 | `valpred.glicko` | Glicko-1 over maps: a rating *and* a rating deviation, so the learning rate is derived and idleness costs confidence |
+| `valpred.playerrate` | roster-aware ratings: a team's strength from the mean rating of the five players in its lineup, plus roster-continuity and performance terms |
+| `valpred.roster` | lineups out of the database, roster churn, and who moved between teams |
 | `valpred.backtest` | the walk-forward loop, log loss / Brier / calibration, the market comparison, and head-to-head model scoring |
 
 **The docs explain the concepts, not just the changes:**
@@ -302,9 +318,16 @@ valpred predict "G2 Esports" "Sentinels" --best-of 5   # per map, then composed
   unit, why composing maps into a series raises confidence (and what it assumes
   about independence), how per-map team strength is shrunk toward zero so a
   three-game sample cannot shout, and what Glicko's uncertainty term buys.
-- **[docs/results.md](docs/results.md)** and
-  **[docs/results-maps.md](docs/results-maps.md)** — the numbers, including what
-  did *not* work and why that was informative.
+- **[docs/roster-modelling.md](docs/roster-modelling.md)** — why rating the five
+  players beats rating the badge in principle (a rating travels with a
+  transfer), how a team's strength is blended out of its lineup, why
+  inexperienced players are shrunk toward average, and the discipline of
+  separating what a pre-tournament forecast knows from what a day-of forecast
+  knows.
+- **[docs/results.md](docs/results.md)**,
+  **[docs/results-maps.md](docs/results-maps.md)** and
+  **[docs/results-rosters.md](docs/results-rosters.md)** — the numbers,
+  including what did *not* work and why that was informative.
 
 Where it stands on the held-out 2025-2026 window (1,033 matches, nothing tuned
 on them):
@@ -315,13 +338,18 @@ on them):
 | Match Elo | 0.6611 | 0.2345 | 60.7% |
 | **Map Elo** | **0.6576** | **0.2329** | **61.5%** |
 | Map Glicko | 0.6580 | 0.2329 | 60.5% |
-| Bookmakers (5% margin assumed) | 0.6158 | 0.2143 | 64.8% |
+| **Player Elo** | **0.6562** | **0.2323** | 61.5% |
+| Bookmakers (5% margin assumed) | 0.6155 | 0.2142 | 64.8% |
 
 Rating maps rather than matches is a small, statistically real gain (paired 95%
-CI [−0.0065, −0.0004] of log loss) and does not close the gap to the market.
-What the map model adds is precision, not reach: see
-[docs/results-maps.md](docs/results-maps.md) for why, which is the most useful
-thing in it.
+CI [−0.0065, −0.0004] of log loss). Rating the five *players* rather than the
+team is a further 0.0013, which is **not** statistically real (CI
+[−0.0053, +0.0027]) — but it lifts the model's top-end confidence from 88.5% to
+90.3% against the market's 92.9%, and its advantage grows elevenfold on the
+matches played after a roster change. What these models add is precision, not
+reach: see [docs/results-maps.md](docs/results-maps.md) and
+[docs/results-rosters.md](docs/results-rosters.md) for why, which is the most
+useful thing in them.
 
 Three things are worth knowing before reading either:
 
@@ -365,6 +393,10 @@ What that asks of the data, and how the pipeline answers it:
 - **Margin, not just the winner.** `maps` keeps round scores, so a 13-3 can
   count as stronger evidence than a 13-11, and the half scores are there if
   side strength turns out to matter.
+- **Who was on the server.** `player_stats` keeps the five players each team
+  fielded, so a rating can be attached to the players rather than to the badge
+  and travel with a transfer. See
+  [docs/roster-modelling.md](docs/roster-modelling.md).
 - **Something to score against.** `odds` holds pre-match bookmaker prices, one
   side per book. Converted to probabilities they are a strong baseline: the
   backtest scores the market and the model against what happened, on log loss
@@ -397,10 +429,20 @@ ORDER BY m.scheduled_at;
    level with map Elo and says something useful on the way — much of the spread
    in an Elo table is estimation noise, so a bracket simulator should propagate
    uncertainty rather than simulate from point estimates.
-5. **Roster information.** The diagnosis in
-   [docs/results-maps.md](docs/results-maps.md) points here from three
-   directions: the real spread of tier-1 strength is small, the market is 0.042
-   of log loss ahead, and the matches it prices at 93% are usually about *who is
-   actually playing*. Player data is on the same vlr pages and is not parsed yet.
-6. Monte Carlo group and bracket simulation, turning match probabilities into
-   the tournament outcome odds a Pick'ems sheet asks for.
+5. ~~Roster information.~~ Done: lineups and player scoreboards are scraped
+   (`player_stats`), and `--model player-elo` rates the five players instead of
+   the badge, explained in [docs/roster-modelling.md](docs/roster-modelling.md).
+   The result, in [docs/results-rosters.md](docs/results-rosters.md), is a
+   qualified no: it widens the measured spread and lifts the model's top-end
+   confidence from 88.5% to 90.3%, and improves held-out log loss by 0.0013,
+   which is inside the noise. The gain is concentrated exactly where the
+   mechanism predicts — it is eleven times larger on the 2.7% of matches played
+   after three or more roster changes — and tier-1 teams simply keep the same
+   five in 88% of their matches. Knowing *today's* lineup rather than the last
+   one seen is worth 0.0004.
+6. **Monte Carlo group and bracket simulation**, turning match probabilities
+   into the tournament outcome odds a Pick'ems sheet asks for — and propagating
+   rating *uncertainty* through the bracket rather than simulating from point
+   estimates, which is where Glicko's finding in step 4 pays off. Four rating
+   systems now land within 0.005 of each other while the market is 0.040
+   better, so the next gain is unlikely to be a fifth.

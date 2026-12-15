@@ -72,6 +72,43 @@ CREATE TABLE IF NOT EXISTS odds (
     FOREIGN KEY (match_id) REFERENCES matches (match_id) ON DELETE CASCADE
 );
 
+-- One row per player per scoreboard. ``map_order`` 0 is the series total,
+-- which is the match lineup; 1..n are the individual maps. The lineup rows are
+-- what the roster models read: five players per team per match, so a stand-in
+-- or a rebuilt roster is visible in the data instead of hidden inside a team
+-- rating built from past results.
+CREATE TABLE IF NOT EXISTS player_stats (
+    match_id      INTEGER NOT NULL,
+    map_order     INTEGER NOT NULL,
+    team          INTEGER NOT NULL,
+    player_id     INTEGER NOT NULL,
+    player_name   TEXT,
+    team_tag      TEXT,
+    agents        TEXT,
+    rating2       REAL,
+    acs           REAL,
+    kills         INTEGER,
+    deaths        INTEGER,
+    assists       INTEGER,
+    kd_diff       INTEGER,
+    kast_pct      REAL,
+    adr           REAL,
+    hs_pct        REAL,
+    first_kills   INTEGER,
+    first_deaths  INTEGER,
+    fk_diff       INTEGER,
+    PRIMARY KEY (match_id, map_order, team, player_id),
+    FOREIGN KEY (match_id) REFERENCES matches (match_id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_player_stats_player ON player_stats (player_id);
+CREATE INDEX IF NOT EXISTS idx_player_stats_lineup ON player_stats (map_order, match_id);
+
+CREATE TABLE IF NOT EXISTS players (
+    player_id INTEGER PRIMARY KEY,
+    name      TEXT
+);
+
 CREATE TABLE IF NOT EXISTS teams (
     team_id   INTEGER PRIMARY KEY,
     name      TEXT
@@ -121,6 +158,28 @@ MATCH_COLUMNS = [
     "veto_note",
 ]
 
+PLAYER_COLUMNS = [
+    "match_id",
+    "map_order",
+    "team",
+    "player_id",
+    "player_name",
+    "team_tag",
+    "agents",
+    "rating2",
+    "acs",
+    "kills",
+    "deaths",
+    "assists",
+    "kd_diff",
+    "kast_pct",
+    "adr",
+    "hs_pct",
+    "first_kills",
+    "first_deaths",
+    "fk_diff",
+]
+
 MAP_COLUMNS = [
     "match_id",
     "map_order",
@@ -139,6 +198,19 @@ MAP_COLUMNS = [
     "team2_ot_rounds",
     "overtime",
 ]
+
+# Every table, in a fixed order: what ``counts``, ``export_csv`` and the merge
+# iterate over. ``matches`` comes first because the others reference it.
+TABLES = (
+    "matches",
+    "maps",
+    "odds",
+    "player_stats",
+    "players",
+    "teams",
+    "events",
+    "event_backfill",
+)
 
 DEFAULT_DB_PATH = Path("data/valorant.sqlite")
 
@@ -182,6 +254,22 @@ class Store:
             self.conn.executemany(
                 f"INSERT INTO maps ({columns}) VALUES ({placeholders})",
                 [[m.as_dict().get(c) for c in MAP_COLUMNS] for m in match.maps],
+            )
+
+        self.conn.execute(
+            "DELETE FROM player_stats WHERE match_id = ?", (match.match_id,)
+        )
+        players = [p for p in match.players if p.player_id is not None]
+        if players:
+            columns = ", ".join(PLAYER_COLUMNS)
+            placeholders = ", ".join("?" for _ in PLAYER_COLUMNS)
+            self.conn.executemany(
+                f"INSERT OR REPLACE INTO player_stats ({columns}) VALUES ({placeholders})",
+                [[p.as_dict().get(c) for c in PLAYER_COLUMNS] for p in players],
+            )
+            self.conn.executemany(
+                "INSERT OR REPLACE INTO players (player_id, name) VALUES (?, ?)",
+                sorted({(p.player_id, p.player_name) for p in players}),
             )
 
         self.conn.execute("DELETE FROM odds WHERE match_id = ?", (match.match_id,))
@@ -261,7 +349,7 @@ class Store:
 
     def counts(self) -> dict[str, int]:
         out = {}
-        for table in ("matches", "maps", "odds", "teams", "events", "event_backfill"):
+        for table in TABLES:
             out[table] = self.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         return out
 
@@ -306,7 +394,11 @@ class Store:
             self.conn.execute(
                 "DELETE FROM odds WHERE match_id IN (SELECT match_id FROM src.odds)"
             )
-            for table in ("matches", "maps", "odds", "teams", "events", "event_backfill"):
+            self.conn.execute(
+                "DELETE FROM player_stats WHERE match_id IN "
+                "(SELECT match_id FROM src.player_stats)"
+            )
+            for table in TABLES:
                 self.conn.execute(
                     f"INSERT OR REPLACE INTO {table} SELECT * FROM src.{table}"
                 )
@@ -323,7 +415,7 @@ class Store:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         written = []
-        for table in ("matches", "maps", "odds", "teams", "events", "event_backfill"):
+        for table in TABLES:
             cur = self.conn.execute(f"SELECT * FROM {table}")
             rows = cur.fetchall()
             path = out_dir / f"{table}.csv"

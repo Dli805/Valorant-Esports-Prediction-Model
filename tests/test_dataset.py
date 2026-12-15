@@ -233,3 +233,66 @@ def test_summary_counts_maps_per_match(tmp_path):
     assert s["maps"] == 2
     assert s["maps_per_match"] == 1.0
     assert s["matches_with_map_detail"] == 1
+
+
+# -- lineups and per-map player ratings --------------------------------------
+
+
+def add_players(db, rows):
+    """``rows``: (match_id, map_order, team, player_id, rating2, acs)."""
+    conn = sqlite3.connect(db)
+    for mid, order, team, player, rating2, acs in rows:
+        conn.execute(
+            "INSERT INTO player_stats (match_id, map_order, team, player_id, "
+            "player_name, rating2, acs) VALUES (?,?,?,?,?,?,?)",
+            (mid, order, team, player, f"p{player}", rating2, acs),
+        )
+    conn.commit()
+    conn.close()
+
+
+def lineup_rows(mid, order, team, base, rating2=1.0):
+    return [(mid, order, team, base + i, rating2, 200.0) for i in range(5)]
+
+
+def test_lineups_come_from_the_combined_scoreboard(tmp_path):
+    db = build_db(tmp_path / "l.sqlite", [row(1, "2025-05-01 10:00:00", T1)])
+    add_players(
+        db,
+        lineup_rows(1, 0, 1, 100) + lineup_rows(1, 0, 2, 200)
+        # a map-level row for a player who is not on the combined tab must not
+        # leak into the lineup
+        + [(1, 1, 1, 999, 1.0, 200.0)],
+    )
+    (contest,) = load_contests(db)
+    assert contest.lineup1 == tuple(range(100, 105))
+    assert contest.lineup2 == tuple(range(200, 205))
+    assert summarise([contest])["lineup_coverage"] == 1.0
+
+
+def test_per_map_performance_is_each_teams_mean_player_rating(tmp_path):
+    db = build_db(tmp_path / "p.sqlite", [row(1, "2025-05-01 10:00:00", T1)])
+    conn = sqlite3.connect(db)
+    conn.execute(
+        "INSERT INTO maps (match_id, map_order, map_name, team1_score, team2_score, "
+        "winner) VALUES (1, 1, 'Ascent', 13, 9, 1)"
+    )
+    conn.commit()
+    conn.close()
+    add_players(
+        db,
+        lineup_rows(1, 0, 1, 100) + lineup_rows(1, 0, 2, 200)
+        + lineup_rows(1, 1, 1, 100, rating2=1.2) + lineup_rows(1, 1, 2, 200, rating2=0.8),
+    )
+    (contest,) = load_contests(db)
+    (map_result,) = contest.maps
+    assert map_result.perf1 == pytest.approx(1.2)
+    assert map_result.perf2 == pytest.approx(0.8)
+    assert map_result.perf_gap() == pytest.approx(0.4)
+
+
+def test_a_match_with_no_scoreboard_has_no_lineup_and_no_performance(tmp_path):
+    db = build_db(tmp_path / "n.sqlite", [row(1, "2025-05-01 10:00:00", T1)])
+    (contest,) = load_contests(db)
+    assert contest.lineup1 == () and contest.lineup2 == ()
+    assert summarise([contest])["lineup_coverage"] == 0.0

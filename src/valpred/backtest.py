@@ -344,6 +344,19 @@ MAP_GRID = {
 }
 
 
+# The roster grid. ``player_weight`` is the question the whole module exists to
+# answer - how much of a team's strength travels with its five players - so it
+# is searched finely. ``player_k`` and ``player_prior_maps`` trade off how fast
+# a player's rating moves against how soon it is believed, and ``perf_weight``
+# asks whether the per-player scoreboard adds anything the round score did not.
+ROSTER_GRID = {
+    "player_weight": (0.0, 0.2, 0.4, 0.6, 0.8, 1.0),
+    "player_k": (8.0, 16.0, 24.0),
+    "player_prior_maps": (10.0, 20.0, 40.0),
+    "perf_weight": (0.0, 0.2, 0.4),
+}
+
+
 def tune(
     contests: Sequence[Contest],
     eval_from: str,

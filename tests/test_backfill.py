@@ -162,6 +162,7 @@ def test_ingest_stubs_drops_out_of_window_stubs(tmp_path, match_html):
             "skipped": 0,
             "failed": 0,
             "maps": 0,
+            "players": 0,
             "out_of_window": 1,
         }
     assert session.calls == []
