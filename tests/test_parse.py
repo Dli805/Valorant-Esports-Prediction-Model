@@ -1,3 +1,5 @@
+import pytest
+
 from valpred.parse import (
     _match_team_label,
     has_next_page,
@@ -84,3 +86,59 @@ def test_team_label_matching():
     assert _match_team_label("SRB", "Wildcard", "Shopify Rebellion Black") == 2
     assert _match_team_label("WC", "Wildcard", "Shopify Rebellion Black") == 1
     assert _match_team_label("G2", "Wildcard", "Shopify Rebellion Black") is None
+
+
+# -- scoreboards: who played, and how they did -------------------------------
+
+
+def test_parse_match_reads_both_lineups_per_map_and_for_the_series(match_html):
+    match = parse_match(match_html, url=MATCH_URL)
+    # Two maps plus the combined tab, five players per team on each.
+    assert sorted({p.map_order for p in match.players}) == [0, 1, 2]
+    for order in (0, 1, 2):
+        for team in (1, 2):
+            rows = [p for p in match.players if p.map_order == order and p.team == team]
+            assert len(rows) == 5, (order, team)
+            assert all(p.player_id is not None for p in rows)
+
+
+def test_the_combined_scoreboard_is_the_match_lineup(match_html):
+    match = parse_match(match_html, url=MATCH_URL)
+    lineup = [p for p in match.players if p.map_order == 0 and p.team == 1]
+    assert {p.player_name for p in lineup} == {"zerona", "icy", "nerve", "neT", "Spaz"}
+    # Everyone on the combined tab played at least one of the maps.
+    per_map = {p.player_id for p in match.players if p.map_order > 0 and p.team == 1}
+    assert {p.player_id for p in lineup} == per_map
+
+
+def test_scoreboard_statistics_are_the_both_sides_figures(match_html):
+    match = parse_match(match_html, url=MATCH_URL)
+    (row,) = [
+        p
+        for p in match.players
+        if p.map_order == 1 and p.player_name == "zerona"
+    ]
+    # vlr prints each number three times (both sides, attack, defence); the
+    # stored one is the whole-map figure, 1.24 rather than 0.81 or 1.56.
+    assert row.rating2 == pytest.approx(1.24)
+    assert (row.kills, row.deaths, row.assists) == (19, 16, 7)
+    assert row.kd_diff == 3
+    assert row.acs == pytest.approx(240.0)
+    assert row.adr == pytest.approx(150.0)
+    assert row.kast_pct == pytest.approx(76.0)
+    assert row.hs_pct == pytest.approx(30.0)
+    assert (row.first_kills, row.first_deaths, row.fk_diff) == (3, 3, 0)
+    assert row.agents == "sova"
+    assert row.team_tag == "WC"
+
+
+def test_the_combined_tab_lists_every_agent_played(match_html):
+    match = parse_match(match_html, url=MATCH_URL)
+    (row,) = [p for p in match.players if p.map_order == 0 and p.player_name == "icy"]
+    assert row.agents == "waylay, yoru"
+
+
+def test_a_page_with_no_scoreboard_yields_no_players():
+    html = '<div class="match-header"><a class="match-header-link"></a></div>'
+    match = parse_match(html, match_id=1)
+    assert match.players == []

@@ -1,0 +1,2387 @@
+{
+  "event": {
+    "id": 3181,
+    "name": "VCT 2027: Pacific Kickoff",
+    "first_match": "2027-01-11 05:00:00"
+  },
+  "model": "map-glicko",
+  "config": {
+    "initial": 1500.0,
+    "initial_rd": 350.0,
+    "min_rd": 30.0,
+    "max_rd": 350.0,
+    "scale": 300.0,
+    "c": 3.0,
+    "margin_weight": 1.0,
+    "season_regression": 0.0,
+    "season_rd_bump": 100.0,
+    "correlation": 0.0,
+    "veto": false,
+    "pool_window": 400,
+    "pool_size": 7
+  },
+  "runs": 20000,
+  "fitted_on": 1960,
+  "variant": "match-uncertainty",
+  "format": {
+    "event_id": 3181,
+    "event": "VCT 2027: Pacific Kickoff",
+    "entrants": 12,
+    "stages": [
+      {
+        "name": "bracket",
+        "kind": "bracket",
+        "fixtures": 31,
+        "advance": 0,
+        "teams": 12,
+        "rounds": [
+          "Main Event: Upper Round 1",
+          "Main Event: Middle Round 1",
+          "Main Event: Lower Round 1",
+          "Main Event: Upper Round 2",
+          "Main Event: Middle Round 2",
+          "Main Event: Lower Round 2",
+          "Main Event: Upper Round 3",
+          "Main Event: Middle Round 3",
+          "Main Event: Lower Round 3",
+          "Main Event: Upper Final",
+          "Main Event: Middle Round 4",
+          "Main Event: Lower Round 4",
+          "Main Event: Middle Final",
+          "Main Event: Lower Round 5",
+          "Main Event: Grand Final",
+          "Main Event: Lower Final"
+        ]
+      }
+    ],
+    "notes": [
+      "511 side 2 joined to the winner of 512 (a join between trees, which the page draws but does not write)"
+    ]
+  },
+  "notes": [
+    "511 side 2 joined to the winner of 512 (a join between trees, which the page draws but does not write)"
+  ],
+  "teams": [
+    {
+      "team": "Paper Rex",
+      "team_id": 624,
+      "rating": 1550.1,
+      "rating_sd": 0.0,
+      "p_champion": 0.2589,
+      "p_final": 0.4117,
+      "p_top4": 0.6238,
+      "p_advance": 1.0,
+      "mean_place": 4.17,
+      "rd": 47.0,
+      "matches": 133
+    },
+    {
+      "team": "T1",
+      "team_id": 14,
+      "rating": 1532.7,
+      "rating_sd": 0.0,
+      "p_champion": 0.1906,
+      "p_final": 0.3278,
+      "p_top4": 0.5477,
+      "p_advance": 1.0,
+      "mean_place": 4.73,
+      "rd": 46.1,
+      "matches": 107
+    },
+    {
+      "team": "VARREL",
+      "team_id": 11229,
+      "rating": 1503.3,
+      "rating_sd": 0.0,
+      "p_champion": 0.0971,
+      "p_final": 0.2042,
+      "p_top4": 0.39,
+      "p_advance": 1.0,
+      "mean_place": 5.88,
+      "rd": 58.4,
+      "matches": 16
+    },
+    {
+      "team": "FULL SENSE",
+      "team_id": 4050,
+      "rating": 1498.5,
+      "rating_sd": 0.0,
+      "p_champion": 0.0911,
+      "p_final": 0.1935,
+      "p_top4": 0.3619,
+      "p_advance": 1.0,
+      "mean_place": 6.05,
+      "rd": 53.6,
+      "matches": 25
+    },
+    {
+      "team": "Gen.G",
+      "team_id": 17,
+      "rating": 1513.0,
+      "rating_sd": 0.0,
+      "p_champion": 0.0775,
+      "p_final": 0.1734,
+      "p_top4": 0.3719,
+      "p_advance": 1.0,
+      "mean_place": 6.19,
+      "rd": 57.1,
+      "matches": 97
+    },
+    {
+      "team": "TBD (to be decided)",
+      "team_id": -1,
+      "rating": 1500.0,
+      "rating_sd": 0.0,
+      "p_champion": 0.0636,
+      "p_final": 0.1412,
+      "p_top4": 0.3154,
+      "p_advance": 1.0,
+      "mean_place": 6.63,
+      "rd": 350.0,
+      "matches": 0
+    },
+    {
+      "team": "Rex Regum Qeon",
+      "team_id": 878,
+      "rating": 1506.3,
+      "rating_sd": 0.0,
+      "p_champion": 0.0568,
+      "p_final": 0.1369,
+      "p_top4": 0.308,
+      "p_advance": 1.0,
+      "mean_place": 6.7,
+      "rd": 55.3,
+      "matches": 75
+    },
+    {
+      "team": "Crazy Raccoon",
+      "team_id": 277,
+      "rating": 1500.0,
+      "rating_sd": 0.0,
+      "p_champion": 0.0567,
+      "p_final": 0.133,
+      "p_top4": 0.3091,
+      "p_advance": 1.0,
+      "mean_place": 6.69,
+      "rd": 350.0,
+      "matches": 0
+    },
+    {
+      "team": "GAM Esports",
+      "team_id": 23700,
+      "rating": 1500.0,
+      "rating_sd": 0.0,
+      "p_champion": 0.053,
+      "p_final": 0.1216,
+      "p_top4": 0.2839,
+      "p_advance": 1.0,
+      "mean_place": 6.91,
+      "rd": 350.0,
+      "matches": 0
+    },
+    {
+      "team": "ZETA DIVISION",
+      "team_id": 5448,
+      "rating": 1469.3,
+      "rating_sd": 0.0,
+      "p_champion": 0.0208,
+      "p_final": 0.0592,
+      "p_top4": 0.1792,
+      "p_advance": 1.0,
+      "mean_place": 7.86,
+      "rd": 57.4,
+      "matches": 64
+    },
+    {
+      "team": "QT DIG\u221e",
+      "team_id": 18299,
+      "rating": 1462.2,
+      "rating_sd": 0.0,
+      "p_champion": 0.0169,
+      "p_final": 0.0476,
+      "p_top4": 0.1513,
+      "p_advance": 1.0,
+      "mean_place": 8.11,
+      "rd": 110.2,
+      "matches": 2
+    },
+    {
+      "team": "Xipto Esports",
+      "team_id": 17167,
+      "rating": 1459.7,
+      "rating_sd": 0.0,
+      "p_champion": 0.0169,
+      "p_final": 0.0498,
+      "p_top4": 0.1575,
+      "p_advance": 1.0,
+      "mean_place": 8.08,
+      "rd": 118.8,
+      "matches": 2
+    }
+  ],
+  "fixtures": [
+    {
+      "label": "Main Event: Upper Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 1.0,
+          "p_win": 0.3708,
+          "p_win_given_in": 0.3708
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 1.0,
+          "p_win": 0.6292,
+          "p_win_given_in": 0.6292
+        }
+      ],
+      "key": "111",
+      "best_of": 3,
+      "match_id": 800951,
+      "scheduled_at": "2027-01-11 05:00:00",
+      "known_sides": 2,
+      "url": "https://www.vlr.gg/800951"
+    },
+    {
+      "label": "Main Event: Upper Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 1.0,
+          "p_win": 0.4521,
+          "p_win_given_in": 0.4521
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 1.0,
+          "p_win": 0.5478,
+          "p_win_given_in": 0.5478
+        }
+      ],
+      "key": "121",
+      "best_of": 3,
+      "match_id": 800952,
+      "scheduled_at": "2027-01-11 08:00:00",
+      "known_sides": 2,
+      "url": "https://www.vlr.gg/800952"
+    },
+    {
+      "label": "Main Event: Upper Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 1.0,
+          "p_win": 0.5123,
+          "p_win_given_in": 0.5123
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 1.0,
+          "p_win": 0.4877,
+          "p_win_given_in": 0.4877
+        }
+      ],
+      "key": "131",
+      "best_of": 3,
+      "match_id": 800953,
+      "scheduled_at": "2027-01-12 05:00:00",
+      "known_sides": 2,
+      "url": "https://www.vlr.gg/800953"
+    },
+    {
+      "label": "Main Event: Upper Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 1.0,
+          "p_win": 0.5619,
+          "p_win_given_in": 0.5619
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 1.0,
+          "p_win": 0.438,
+          "p_win_given_in": 0.438
+        }
+      ],
+      "key": "141",
+      "best_of": 3,
+      "match_id": 800954,
+      "scheduled_at": "2027-01-12 08:00:00",
+      "known_sides": 2,
+      "url": "https://www.vlr.gg/800954"
+    },
+    {
+      "label": "Main Event: Middle Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.6292,
+          "p_win": 0.2862,
+          "p_win_given_in": 0.4548
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.4601,
+          "p_win": 0.2457,
+          "p_win_given_in": 0.534
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.3708,
+          "p_win": 0.2077,
+          "p_win_given_in": 0.56
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.2782,
+          "p_win": 0.1449,
+          "p_win_given_in": 0.5208
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.2617,
+          "p_win": 0.1157,
+          "p_win_given_in": 0.4418
+        }
+      ],
+      "key": "112",
+      "best_of": 3,
+      "match_id": 800963,
+      "scheduled_at": "2027-01-15 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800963"
+    },
+    {
+      "label": "Main Event: Middle Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.5478,
+          "p_win": 0.2044,
+          "p_win_given_in": 0.3732
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.4521,
+          "p_win": 0.2144,
+          "p_win_given_in": 0.4742
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.3962,
+          "p_win": 0.2566,
+          "p_win_given_in": 0.6476
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.3217,
+          "p_win": 0.1745,
+          "p_win_given_in": 0.5423
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.282,
+          "p_win": 0.15,
+          "p_win_given_in": 0.5321
+        }
+      ],
+      "key": "122",
+      "best_of": 3,
+      "match_id": 800964,
+      "scheduled_at": "2027-01-15 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800964"
+    },
+    {
+      "label": "Main Event: Middle Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.5123,
+          "p_win": 0.2564,
+          "p_win_given_in": 0.5005
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.4877,
+          "p_win": 0.2596,
+          "p_win_given_in": 0.5322
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.4563,
+          "p_win": 0.2291,
+          "p_win_given_in": 0.5021
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.2754,
+          "p_win": 0.1396,
+          "p_win_given_in": 0.5071
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.2682,
+          "p_win": 0.1153,
+          "p_win_given_in": 0.4296
+        }
+      ],
+      "key": "132",
+      "best_of": 3,
+      "match_id": 800965,
+      "scheduled_at": "2027-01-16 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800965"
+    },
+    {
+      "label": "Main Event: Middle Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.5619,
+          "p_win": 0.2104,
+          "p_win_given_in": 0.3743
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.438,
+          "p_win": 0.2147,
+          "p_win_given_in": 0.49
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.4017,
+          "p_win": 0.2483,
+          "p_win_given_in": 0.6181
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.3497,
+          "p_win": 0.205,
+          "p_win_given_in": 0.5863
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.2487,
+          "p_win": 0.1217,
+          "p_win_given_in": 0.4894
+        }
+      ],
+      "key": "142",
+      "best_of": 3,
+      "match_id": 800966,
+      "scheduled_at": "2027-01-16 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800966"
+    },
+    {
+      "label": "Main Event: Lower Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.3434,
+          "p_win": 0.1621,
+          "p_win_given_in": 0.4722
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.3431,
+          "p_win": 0.1462,
+          "p_win_given_in": 0.426
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.2377,
+          "p_win": 0.1247,
+          "p_win_given_in": 0.5245
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.2144,
+          "p_win": 0.108,
+          "p_win_given_in": 0.5035
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1631,
+          "p_win": 0.0852,
+          "p_win_given_in": 0.5222
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1472,
+          "p_win": 0.0817,
+          "p_win_given_in": 0.5545
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.1461,
+          "p_win": 0.0625,
+          "p_win_given_in": 0.4281
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.1396,
+          "p_win": 0.0921,
+          "p_win_given_in": 0.6591
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1333,
+          "p_win": 0.0677,
+          "p_win_given_in": 0.5079
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.132,
+          "p_win": 0.0699,
+          "p_win_given_in": 0.5297
+        }
+      ],
+      "key": "113",
+      "best_of": 3,
+      "match_id": 800973,
+      "scheduled_at": "2027-01-20 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800973"
+    },
+    {
+      "label": "Main Event: Lower Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.3516,
+          "p_win": 0.1479,
+          "p_win_given_in": 0.4206
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.2559,
+          "p_win": 0.1302,
+          "p_win_given_in": 0.5088
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.2281,
+          "p_win": 0.1241,
+          "p_win_given_in": 0.5439
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.2272,
+          "p_win": 0.1217,
+          "p_win_given_in": 0.5359
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.2234,
+          "p_win": 0.1126,
+          "p_win_given_in": 0.504
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.1534,
+          "p_win": 0.0906,
+          "p_win_given_in": 0.5909
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.153,
+          "p_win": 0.0714,
+          "p_win_given_in": 0.4667
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1447,
+          "p_win": 0.0756,
+          "p_win_given_in": 0.5223
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1358,
+          "p_win": 0.0718,
+          "p_win_given_in": 0.5293
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.127,
+          "p_win": 0.054,
+          "p_win_given_in": 0.4254
+        }
+      ],
+      "key": "123",
+      "best_of": 3,
+      "match_id": 800974,
+      "scheduled_at": "2027-01-20 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800974"
+    },
+    {
+      "label": "Main Event: Upper Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 1.0,
+          "p_win": 0.5983,
+          "p_win_given_in": 0.5983
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.6292,
+          "p_win": 0.2796,
+          "p_win_given_in": 0.4443
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.3708,
+          "p_win": 0.1221,
+          "p_win_given_in": 0.3294
+        }
+      ],
+      "key": "211",
+      "best_of": 3,
+      "match_id": 800955,
+      "scheduled_at": "2027-01-13 05:00:00",
+      "known_sides": 1,
+      "url": "https://www.vlr.gg/800955"
+    },
+    {
+      "label": "Main Event: Upper Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 1.0,
+          "p_win": 0.5436,
+          "p_win_given_in": 0.5436
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.5478,
+          "p_win": 0.2725,
+          "p_win_given_in": 0.4973
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.4521,
+          "p_win": 0.1839,
+          "p_win_given_in": 0.4067
+        }
+      ],
+      "key": "221",
+      "best_of": 3,
+      "match_id": 800956,
+      "scheduled_at": "2027-01-13 08:00:00",
+      "known_sides": 1,
+      "url": "https://www.vlr.gg/800956"
+    },
+    {
+      "label": "Main Event: Upper Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 1.0,
+          "p_win": 0.6038,
+          "p_win_given_in": 0.6038
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.5123,
+          "p_win": 0.1905,
+          "p_win_given_in": 0.372
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.4877,
+          "p_win": 0.2057,
+          "p_win_given_in": 0.4218
+        }
+      ],
+      "key": "231",
+      "best_of": 3,
+      "match_id": 800957,
+      "scheduled_at": "2027-01-14 05:00:00",
+      "known_sides": 1,
+      "url": "https://www.vlr.gg/800957"
+    },
+    {
+      "label": "Main Event: Upper Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 1.0,
+          "p_win": 0.54,
+          "p_win_given_in": 0.54
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.5619,
+          "p_win": 0.2838,
+          "p_win_given_in": 0.5049
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.438,
+          "p_win": 0.1763,
+          "p_win_given_in": 0.4025
+        }
+      ],
+      "key": "241",
+      "best_of": 3,
+      "match_id": 800958,
+      "scheduled_at": "2027-01-14 08:00:00",
+      "known_sides": 1,
+      "url": "https://www.vlr.gg/800958"
+    },
+    {
+      "label": "Main Event: Middle Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.2862,
+          "p_win": 0.1142,
+          "p_win_given_in": 0.3991
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.2566,
+          "p_win": 0.1693,
+          "p_win_given_in": 0.6596
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.2457,
+          "p_win": 0.1172,
+          "p_win_given_in": 0.4769
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.2144,
+          "p_win": 0.1099,
+          "p_win_given_in": 0.5126
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.2077,
+          "p_win": 0.1022,
+          "p_win_given_in": 0.4924
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.2044,
+          "p_win": 0.0966,
+          "p_win_given_in": 0.4727
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1745,
+          "p_win": 0.0959,
+          "p_win_given_in": 0.5499
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.15,
+          "p_win": 0.0771,
+          "p_win_given_in": 0.5138
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1449,
+          "p_win": 0.072,
+          "p_win_given_in": 0.4969
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.1157,
+          "p_win": 0.0456,
+          "p_win_given_in": 0.3939
+        }
+      ],
+      "key": "212",
+      "best_of": 3,
+      "match_id": 800967,
+      "scheduled_at": "2027-01-19 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800967"
+    },
+    {
+      "label": "Main Event: Middle Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.2596,
+          "p_win": 0.1363,
+          "p_win_given_in": 0.5251
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.2564,
+          "p_win": 0.127,
+          "p_win_given_in": 0.4955
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.2483,
+          "p_win": 0.1467,
+          "p_win_given_in": 0.5908
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.2291,
+          "p_win": 0.1182,
+          "p_win_given_in": 0.5158
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.2147,
+          "p_win": 0.106,
+          "p_win_given_in": 0.4938
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.2104,
+          "p_win": 0.0879,
+          "p_win_given_in": 0.4179
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.205,
+          "p_win": 0.1069,
+          "p_win_given_in": 0.5215
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1396,
+          "p_win": 0.0714,
+          "p_win_given_in": 0.5113
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.1217,
+          "p_win": 0.0508,
+          "p_win_given_in": 0.4174
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.1153,
+          "p_win": 0.0488,
+          "p_win_given_in": 0.423
+        }
+      ],
+      "key": "222",
+      "best_of": 3,
+      "match_id": 800968,
+      "scheduled_at": "2027-01-19 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800968"
+    },
+    {
+      "label": "Main Event: Lower Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.2286,
+          "p_win": 0.0969,
+          "p_win_given_in": 0.424
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.217,
+          "p_win": 0.0874,
+          "p_win_given_in": 0.4029
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.2049,
+          "p_win": 0.1072,
+          "p_win_given_in": 0.5232
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.1993,
+          "p_win": 0.1008,
+          "p_win_given_in": 0.5056
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.193,
+          "p_win": 0.1013,
+          "p_win_given_in": 0.5247
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.185,
+          "p_win": 0.08,
+          "p_win_given_in": 0.4327
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1833,
+          "p_win": 0.1032,
+          "p_win_given_in": 0.563
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1764,
+          "p_win": 0.0901,
+          "p_win_given_in": 0.5109
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.1109,
+          "p_win": 0.0599,
+          "p_win_given_in": 0.5399
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.108,
+          "p_win": 0.0563,
+          "p_win_given_in": 0.522
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.1016,
+          "p_win": 0.0605,
+          "p_win_given_in": 0.5955
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.0921,
+          "p_win": 0.0563,
+          "p_win_given_in": 0.6116
+        }
+      ],
+      "key": "213",
+      "best_of": 3,
+      "match_id": 800975,
+      "scheduled_at": "2027-01-23 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800975"
+    },
+    {
+      "label": "Main Event: Lower Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.226,
+          "p_win": 0.097,
+          "p_win_given_in": 0.4293
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.218,
+          "p_win": 0.0893,
+          "p_win_given_in": 0.4096
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.2031,
+          "p_win": 0.1033,
+          "p_win_given_in": 0.5087
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.2026,
+          "p_win": 0.107,
+          "p_win_given_in": 0.5278
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1855,
+          "p_win": 0.097,
+          "p_win_given_in": 0.5229
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1809,
+          "p_win": 0.0988,
+          "p_win_given_in": 0.5457
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.1792,
+          "p_win": 0.0803,
+          "p_win_given_in": 0.4481
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1764,
+          "p_win": 0.0888,
+          "p_win_given_in": 0.5038
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.1285,
+          "p_win": 0.0651,
+          "p_win_given_in": 0.507
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.1217,
+          "p_win": 0.0645,
+          "p_win_given_in": 0.5298
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.0906,
+          "p_win": 0.0537,
+          "p_win_given_in": 0.5924
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.0873,
+          "p_win": 0.0551,
+          "p_win_given_in": 0.6314
+        }
+      ],
+      "key": "223",
+      "best_of": 3,
+      "match_id": 800976,
+      "scheduled_at": "2027-01-23 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800976"
+    },
+    {
+      "label": "Main Event: Upper Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.5983,
+          "p_win": 0.3538,
+          "p_win_given_in": 0.5914
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.5436,
+          "p_win": 0.2497,
+          "p_win_given_in": 0.4592
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.2796,
+          "p_win": 0.1492,
+          "p_win_given_in": 0.5337
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.2725,
+          "p_win": 0.1291,
+          "p_win_given_in": 0.474
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.1839,
+          "p_win": 0.0671,
+          "p_win_given_in": 0.3649
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.1221,
+          "p_win": 0.051,
+          "p_win_given_in": 0.4179
+        }
+      ],
+      "key": "311",
+      "best_of": 3,
+      "match_id": 800959,
+      "scheduled_at": "2027-01-17 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800959"
+    },
+    {
+      "label": "Main Event: Upper Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.6038,
+          "p_win": 0.3866,
+          "p_win_given_in": 0.6404
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.54,
+          "p_win": 0.223,
+          "p_win_given_in": 0.413
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.2838,
+          "p_win": 0.1258,
+          "p_win_given_in": 0.4435
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.2057,
+          "p_win": 0.1054,
+          "p_win_given_in": 0.5124
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1905,
+          "p_win": 0.1027,
+          "p_win_given_in": 0.5387
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.1763,
+          "p_win": 0.0565,
+          "p_win_given_in": 0.3202
+        }
+      ],
+      "key": "321",
+      "best_of": 3,
+      "match_id": 800960,
+      "scheduled_at": "2027-01-17 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800960"
+    },
+    {
+      "label": "Main Event: Middle Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.294,
+          "p_win": 0.1507,
+          "p_win_given_in": 0.5128
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.2532,
+          "p_win": 0.1255,
+          "p_win_given_in": 0.4955
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.2445,
+          "p_win": 0.1416,
+          "p_win_given_in": 0.5793
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.2326,
+          "p_win": 0.1236,
+          "p_win_given_in": 0.5314
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.2135,
+          "p_win": 0.0883,
+          "p_win_given_in": 0.4137
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.1853,
+          "p_win": 0.071,
+          "p_win_given_in": 0.3832
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.1693,
+          "p_win": 0.1036,
+          "p_win_given_in": 0.6118
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.1172,
+          "p_win": 0.0576,
+          "p_win_given_in": 0.4917
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.0959,
+          "p_win": 0.0469,
+          "p_win_given_in": 0.4893
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.0771,
+          "p_win": 0.0376,
+          "p_win_given_in": 0.487
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.072,
+          "p_win": 0.0348,
+          "p_win_given_in": 0.4833
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.0456,
+          "p_win": 0.0188,
+          "p_win_given_in": 0.4138
+        }
+      ],
+      "key": "312",
+      "best_of": 3,
+      "match_id": 800969,
+      "scheduled_at": "2027-01-21 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800969"
+    },
+    {
+      "label": "Main Event: Middle Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.317,
+          "p_win": 0.1545,
+          "p_win_given_in": 0.4876
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.2639,
+          "p_win": 0.1346,
+          "p_win_given_in": 0.5102
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.2273,
+          "p_win": 0.1132,
+          "p_win_given_in": 0.4977
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.2242,
+          "p_win": 0.1176,
+          "p_win_given_in": 0.5243
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.2171,
+          "p_win": 0.1295,
+          "p_win_given_in": 0.5967
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.2077,
+          "p_win": 0.0823,
+          "p_win_given_in": 0.3959
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.1467,
+          "p_win": 0.0813,
+          "p_win_given_in": 0.5542
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.1182,
+          "p_win": 0.0578,
+          "p_win_given_in": 0.4894
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1069,
+          "p_win": 0.0553,
+          "p_win_given_in": 0.5168
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.0714,
+          "p_win": 0.0348,
+          "p_win_given_in": 0.4867
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.0508,
+          "p_win": 0.0194,
+          "p_win_given_in": 0.3829
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.0488,
+          "p_win": 0.0197,
+          "p_win_given_in": 0.4041
+        }
+      ],
+      "key": "322",
+      "best_of": 3,
+      "match_id": 800970,
+      "scheduled_at": "2027-01-21 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800970"
+    },
+    {
+      "label": "Main Event: Lower Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.229,
+          "p_win": 0.1151,
+          "p_win_given_in": 0.5026
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.2221,
+          "p_win": 0.0888,
+          "p_win_given_in": 0.4
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.2122,
+          "p_win": 0.1127,
+          "p_win_given_in": 0.5309
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.2031,
+          "p_win": 0.1044,
+          "p_win_given_in": 0.5139
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.2018,
+          "p_win": 0.0827,
+          "p_win_given_in": 0.4097
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.1633,
+          "p_win": 0.0965,
+          "p_win_given_in": 0.5908
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1562,
+          "p_win": 0.0838,
+          "p_win_given_in": 0.5368
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.1403,
+          "p_win": 0.0702,
+          "p_win_given_in": 0.5
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1273,
+          "p_win": 0.0641,
+          "p_win_given_in": 0.5035
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.122,
+          "p_win": 0.0793,
+          "p_win_given_in": 0.6496
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.1159,
+          "p_win": 0.0588,
+          "p_win_given_in": 0.5078
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.1067,
+          "p_win": 0.0437,
+          "p_win_given_in": 0.4089
+        }
+      ],
+      "key": "313",
+      "best_of": 3,
+      "match_id": 800977,
+      "scheduled_at": "2027-01-24 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800977"
+    },
+    {
+      "label": "Main Event: Lower Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.2276,
+          "p_win": 0.1129,
+          "p_win_given_in": 0.4962
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.2263,
+          "p_win": 0.1146,
+          "p_win_given_in": 0.5065
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.2175,
+          "p_win": 0.1095,
+          "p_win_given_in": 0.5031
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.2148,
+          "p_win": 0.0872,
+          "p_win_given_in": 0.4062
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.2136,
+          "p_win": 0.1085,
+          "p_win_given_in": 0.5077
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1504,
+          "p_win": 0.0815,
+          "p_win_given_in": 0.5419
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.1427,
+          "p_win": 0.092,
+          "p_win_given_in": 0.6444
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.1283,
+          "p_win": 0.0563,
+          "p_win_given_in": 0.4383
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1255,
+          "p_win": 0.0622,
+          "p_win_given_in": 0.496
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.1249,
+          "p_win": 0.0595,
+          "p_win_given_in": 0.4766
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.1191,
+          "p_win": 0.0693,
+          "p_win_given_in": 0.5819
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.1094,
+          "p_win": 0.0466,
+          "p_win_given_in": 0.4262
+        }
+      ],
+      "key": "323",
+      "best_of": 3,
+      "match_id": 800978,
+      "scheduled_at": "2027-01-24 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800978"
+    },
+    {
+      "label": "Main Event: Upper Final",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.3866,
+          "p_win": 0.233,
+          "p_win_given_in": 0.6026
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.3538,
+          "p_win": 0.1866,
+          "p_win_given_in": 0.5273
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.2497,
+          "p_win": 0.1158,
+          "p_win_given_in": 0.4638
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.223,
+          "p_win": 0.1028,
+          "p_win_given_in": 0.4612
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1492,
+          "p_win": 0.0725,
+          "p_win_given_in": 0.4859
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1291,
+          "p_win": 0.0622,
+          "p_win_given_in": 0.482
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1258,
+          "p_win": 0.0617,
+          "p_win_given_in": 0.4903
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.1054,
+          "p_win": 0.0496,
+          "p_win_given_in": 0.4711
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1027,
+          "p_win": 0.0483,
+          "p_win_given_in": 0.47
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.0671,
+          "p_win": 0.0283,
+          "p_win_given_in": 0.421
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.0565,
+          "p_win": 0.0203,
+          "p_win_given_in": 0.3587
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.051,
+          "p_win": 0.0189,
+          "p_win_given_in": 0.3702
+        }
+      ],
+      "key": "411",
+      "best_of": 3,
+      "match_id": 800961,
+      "scheduled_at": "2027-01-28 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800961"
+    },
+    {
+      "label": "Main Event: Middle Round 4",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.2331,
+          "p_win": 0.1413,
+          "p_win_given_in": 0.6062
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.2229,
+          "p_win": 0.1296,
+          "p_win_given_in": 0.5817
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.2122,
+          "p_win": 0.1018,
+          "p_win_given_in": 0.4798
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.2086,
+          "p_win": 0.1024,
+          "p_win_given_in": 0.4911
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1789,
+          "p_win": 0.0892,
+          "p_win_given_in": 0.499
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1694,
+          "p_win": 0.0835,
+          "p_win_given_in": 0.4931
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1645,
+          "p_win": 0.0829,
+          "p_win_given_in": 0.5043
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1602,
+          "p_win": 0.0754,
+          "p_win_given_in": 0.4703
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.1507,
+          "p_win": 0.0751,
+          "p_win_given_in": 0.498
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.108,
+          "p_win": 0.0437,
+          "p_win_given_in": 0.4042
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.1011,
+          "p_win": 0.0397,
+          "p_win_given_in": 0.3927
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.0905,
+          "p_win": 0.0353,
+          "p_win_given_in": 0.3903
+        }
+      ],
+      "key": "412",
+      "best_of": 3,
+      "match_id": 800971,
+      "scheduled_at": "2027-01-28 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800971"
+    },
+    {
+      "label": "Main Event: Lower Round 4",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1941,
+          "p_win": 0.1031,
+          "p_win_given_in": 0.5308
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1923,
+          "p_win": 0.0992,
+          "p_win_given_in": 0.5156
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.1796,
+          "p_win": 0.0874,
+          "p_win_given_in": 0.4866
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1787,
+          "p_win": 0.0869,
+          "p_win_given_in": 0.4866
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1774,
+          "p_win": 0.0862,
+          "p_win_given_in": 0.4858
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.1718,
+          "p_win": 0.0847,
+          "p_win_given_in": 0.4932
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.1712,
+          "p_win": 0.1051,
+          "p_win_given_in": 0.6136
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.1658,
+          "p_win": 0.0954,
+          "p_win_given_in": 0.5757
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.1639,
+          "p_win": 0.0865,
+          "p_win_given_in": 0.5278
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.1389,
+          "p_win": 0.0563,
+          "p_win_given_in": 0.4057
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.1354,
+          "p_win": 0.0587,
+          "p_win_given_in": 0.4337
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.1309,
+          "p_win": 0.0505,
+          "p_win_given_in": 0.3858
+        }
+      ],
+      "key": "413",
+      "best_of": 3,
+      "match_id": 800979,
+      "scheduled_at": "2027-01-27 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800979"
+    },
+    {
+      "label": "Main Event: Middle Final",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.2969,
+          "p_win": 0.1683,
+          "p_win_given_in": 0.5667
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.2949,
+          "p_win": 0.1812,
+          "p_win_given_in": 0.6142
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.2363,
+          "p_win": 0.1109,
+          "p_win_given_in": 0.4693
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.222,
+          "p_win": 0.101,
+          "p_win_given_in": 0.4551
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1659,
+          "p_win": 0.0835,
+          "p_win_given_in": 0.5032
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1477,
+          "p_win": 0.0709,
+          "p_win_given_in": 0.4804
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1422,
+          "p_win": 0.0675,
+          "p_win_given_in": 0.4749
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1373,
+          "p_win": 0.0675,
+          "p_win_given_in": 0.4914
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.1308,
+          "p_win": 0.0617,
+          "p_win_given_in": 0.4713
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.0825,
+          "p_win": 0.0323,
+          "p_win_given_in": 0.3915
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.0759,
+          "p_win": 0.0277,
+          "p_win_given_in": 0.365
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.0674,
+          "p_win": 0.0276,
+          "p_win_given_in": 0.4085
+        }
+      ],
+      "key": "512",
+      "best_of": 3,
+      "match_id": 800972,
+      "scheduled_at": "2027-01-29 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800972"
+    },
+    {
+      "label": "Main Event: Lower Round 5",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.1968,
+          "p_win": 0.1226,
+          "p_win_given_in": 0.6226
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.1951,
+          "p_win": 0.0946,
+          "p_win_given_in": 0.4853
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1926,
+          "p_win": 0.1004,
+          "p_win_given_in": 0.5214
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.1926,
+          "p_win": 0.0946,
+          "p_win_given_in": 0.491
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.1887,
+          "p_win": 0.1079,
+          "p_win_given_in": 0.5715
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1807,
+          "p_win": 0.0938,
+          "p_win_given_in": 0.5188
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1729,
+          "p_win": 0.0858,
+          "p_win_given_in": 0.4967
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.171,
+          "p_win": 0.0834,
+          "p_win_given_in": 0.4877
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.1631,
+          "p_win": 0.0781,
+          "p_win_given_in": 0.4793
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.1231,
+          "p_win": 0.0513,
+          "p_win_given_in": 0.4167
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.1119,
+          "p_win": 0.044,
+          "p_win_given_in": 0.3937
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.1115,
+          "p_win": 0.0434,
+          "p_win_given_in": 0.3892
+        }
+      ],
+      "key": "513",
+      "best_of": 3,
+      "match_id": 800980,
+      "scheduled_at": "2027-01-29 08:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800980"
+    },
+    {
+      "label": "Main Event: Grand Final",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.4142,
+          "p_win": 0.2589,
+          "p_win_given_in": 0.6251
+        },
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.3548,
+          "p_win": 0.1906,
+          "p_win_given_in": 0.5373
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.2267,
+          "p_win": 0.0971,
+          "p_win_given_in": 0.4283
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.2039,
+          "p_win": 0.0911,
+          "p_win_given_in": 0.4471
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.156,
+          "p_win": 0.0775,
+          "p_win_given_in": 0.4971
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1326,
+          "p_win": 0.0636,
+          "p_win_given_in": 0.4795
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1298,
+          "p_win": 0.0567,
+          "p_win_given_in": 0.4368
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1158,
+          "p_win": 0.0568,
+          "p_win_given_in": 0.4903
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.1113,
+          "p_win": 0.053,
+          "p_win_given_in": 0.4762
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.0605,
+          "p_win": 0.0208,
+          "p_win_given_in": 0.3427
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.0479,
+          "p_win": 0.0169,
+          "p_win_given_in": 0.3525
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.0464,
+          "p_win": 0.0169,
+          "p_win_given_in": 0.3649
+        }
+      ],
+      "key": "511",
+      "best_of": 5,
+      "match_id": 800962,
+      "scheduled_at": "2027-01-31 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800962"
+    },
+    {
+      "label": "Main Event: Lower Final",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "T1",
+          "team_id": 14,
+          "p_in": 0.2365,
+          "p_win": 0.1372,
+          "p_win_given_in": 0.5801
+        },
+        {
+          "team": "Paper Rex",
+          "team_id": 624,
+          "p_in": 0.2364,
+          "p_win": 0.1528,
+          "p_win_given_in": 0.6465
+        },
+        {
+          "team": "VARREL",
+          "team_id": 11229,
+          "p_in": 0.22,
+          "p_win": 0.1071,
+          "p_win_given_in": 0.487
+        },
+        {
+          "team": "FULL SENSE",
+          "team_id": 4050,
+          "p_in": 0.2156,
+          "p_win": 0.1023,
+          "p_win_given_in": 0.4745
+        },
+        {
+          "team": "Gen.G",
+          "team_id": 17,
+          "p_in": 0.1829,
+          "p_win": 0.0959,
+          "p_win_given_in": 0.5243
+        },
+        {
+          "team": "Rex Regum Qeon",
+          "team_id": 878,
+          "p_in": 0.1636,
+          "p_win": 0.0801,
+          "p_win_given_in": 0.4899
+        },
+        {
+          "team": "TBD (to be decided)",
+          "team_id": -1,
+          "p_in": 0.1626,
+          "p_win": 0.0776,
+          "p_win_given_in": 0.4772
+        },
+        {
+          "team": "Crazy Raccoon",
+          "team_id": 277,
+          "p_in": 0.1581,
+          "p_win": 0.0763,
+          "p_win_given_in": 0.4826
+        },
+        {
+          "team": "GAM Esports",
+          "team_id": 23700,
+          "p_in": 0.1473,
+          "p_win": 0.0685,
+          "p_win_given_in": 0.4654
+        },
+        {
+          "team": "ZETA DIVISION",
+          "team_id": 5448,
+          "p_in": 0.1015,
+          "p_win": 0.0385,
+          "p_win_given_in": 0.3793
+        },
+        {
+          "team": "Xipto Esports",
+          "team_id": 17167,
+          "p_in": 0.0922,
+          "p_win": 0.0328,
+          "p_win_given_in": 0.3561
+        },
+        {
+          "team": "QT DIG\u221e",
+          "team_id": 18299,
+          "p_in": 0.0833,
+          "p_win": 0.0307,
+          "p_win_given_in": 0.3685
+        }
+      ],
+      "key": "613",
+      "best_of": 5,
+      "match_id": 800981,
+      "scheduled_at": "2027-01-30 05:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/800981"
+    }
+  ],
+  "training_set": {
+    "contests": 1960,
+    "first": "2022-01-08 07:00:00",
+    "last": "2026-11-01 04:00:00",
+    "teams": 137,
+    "events": 58,
+    "per_season": {
+      "2022": 94,
+      "2023": 282,
+      "2024": 436,
+      "2025": 504,
+      "2026": 644
+    },
+    "with_market_odds": 1697,
+    "odds_coverage": 0.866,
+    "maps": 4954,
+    "maps_per_match": 2.53,
+    "matches_with_map_detail": 1960,
+    "players": 888,
+    "matches_with_lineups": 1960,
+    "lineup_coverage": 1.0,
+    "matches_with_player_ratings": 1754
+  },
+  "played_already": 0
+}

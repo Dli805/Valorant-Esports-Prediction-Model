@@ -17,6 +17,7 @@ from .ingest import (
     iter_results_stubs,
     iter_upcoming_stubs,
 )
+from .simulate import DEFAULT_RATING_SD, DEFAULT_REF_GAMES
 from .store import DEFAULT_DB_PATH, Store
 
 
@@ -209,7 +210,40 @@ TUNED: dict[str, dict] = {
         "c": 3.0,
         "min_rd": 30.0,
     },
+    # The roster models start from map-elo's tuned settings - with
+    # player_weight at 0 and perf_weight at 0 they *are* map-elo without the
+    # per-map offsets, so the baseline is shared and only the new knobs differ.
+    # player_weight and the rest come from the grid search in docs/results-rosters.md.
+    "roster-elo": {
+        "k": 20.0,
+        "scale": 300.0,
+        "margin_weight": 0.5,
+        "season_regression": 0.5,
+        "player_k": 32.0,
+        "player_weight": 0.0,
+        "perf_weight": 0.0,
+    },
+    # Same machinery, roster parts switched on at their fitted values. The team
+    # knobs are left at map-elo's so the only difference from the baseline is
+    # the roster; player_weight 0.9 was the log-loss winner on validation, with
+    # 0.8-1.0 a plateau, i.e. the team component adds nothing measurable once
+    # the five players are rated. perf_weight stayed at 0: the per-player
+    # scoreboard did not beat the round score it was meant to improve on.
+    "player-elo": {
+        "k": 20.0,
+        "scale": 300.0,
+        "margin_weight": 0.5,
+        "season_regression": 0.5,
+        "player_k": 32.0,
+        "player_weight": 0.9,
+        "player_prior_maps": 20.0,
+        "player_season_regression": 0.25,
+        "perf_weight": 0.0,
+    },
 }
+
+ROSTER_MODELS = ("roster-elo", "player-elo")
+ALL_MODELS = ("match-elo", "map-elo", "map-glicko", "roster-elo", "player-elo")
 
 # Which command-line flag feeds which config field, per model. Several models
 # share a flag (``--season-regression``) while wanting different defaults for
@@ -244,7 +278,27 @@ _FIELDS: dict[str, dict[str, str]] = {
         "correlation": "correlation",
         "veto": "veto",
     },
+    "roster-elo": {
+        "k": "map_k",
+        "player_k": "player_k",
+        "scale": "map_scale",
+        "margin_weight": "round_margin_weight",
+        "season_regression": "season_regression",
+        "player_weight": "player_weight",
+        "player_prior_maps": "player_prior_maps",
+        "player_season_regression": "player_season_regression",
+        "continuity_shrink": "continuity_shrink",
+        "perf_weight": "perf_weight",
+        "perf_scale": "perf_scale",
+        "correlation": "correlation",
+        "use_known_lineup": "use_known_lineup",
+    },
 }
+
+# player-elo is the same machinery with the roster knobs on, so it reads the
+# same flags.
+_FIELDS["player-elo"] = _FIELDS["roster-elo"]
+
 
 
 def _settings(args, model: str) -> dict:
@@ -282,6 +336,12 @@ def _build_model(args, model: str | None = None):
         from .glicko import GlickoConfig, GlickoMapRater
 
         return GlickoMapRater(GlickoConfig(**_settings(args, model)))
+    if model in ROSTER_MODELS:
+        from .playerrate import RosterElo, RosterEloConfig
+
+        rater = RosterElo(RosterEloConfig(**_settings(args, model)))
+        rater.name = model
+        return rater
     raise SystemExit(f"unknown model {model!r}")
 
 
@@ -327,7 +387,44 @@ def cmd_ratings(args) -> int:
     }
     if hasattr(model, "map_pool"):
         out["map_pool"] = model.map_pool()
+    if hasattr(model, "player_leaderboard"):
+        from .roster import player_names
+
+        names_by_id = player_names(args.db)
+        out["players"] = [
+            {
+                "rank": i + 1,
+                "player": names_by_id.get(pid, str(pid)),
+                "player_id": pid,
+                "rating": round(rating, 1),
+                "maps": maps,
+            }
+            for i, (pid, rating, maps) in enumerate(
+                model.player_leaderboard(min_maps=args.min_player_maps)
+            )
+            if i < args.top
+        ]
     print(json.dumps(out, indent=2))
+    return 0
+
+
+def cmd_churn(args) -> int:
+    """How much the rosters actually move - the check before any roster model."""
+    from .playerrate import roster_churn
+    from .roster import lineup_coverage, transfers
+
+    contests, summary = _contests(args)
+    print(
+        json.dumps(
+            {
+                "training_set": summary,
+                "coverage": lineup_coverage(contests),
+                "churn": roster_churn(contests),
+                "transfers": transfers(contests, top=args.top),
+            },
+            indent=2,
+        )
+    )
     return 0
 
 
@@ -401,10 +498,15 @@ def _write_predictions(path: Path, predictions) -> None:
 
 def cmd_tune(args) -> int:
     """Grid-search the chosen model on a validation window that ends before the test."""
-    from .backtest import DEFAULT_GRID, MAP_GRID, tune_grid
+    from .backtest import DEFAULT_GRID, MAP_GRID, ROSTER_GRID, tune_grid
 
     contests, summary = _contests(args)
-    grid = MAP_GRID if args.model.startswith("map-") else DEFAULT_GRID
+    if args.model in ROSTER_MODELS:
+        grid = ROSTER_GRID
+    elif args.model.startswith("map-"):
+        grid = MAP_GRID
+    else:
+        grid = DEFAULT_GRID
     if args.model == "map-glicko":
         # Glicko derives its own learning rate, so there is no k to search.
         grid = {k: v for k, v in grid.items() if k not in ("k", "team_map_k")}
@@ -444,7 +546,7 @@ def cmd_compare(args) -> int:
     from .backtest import calibration, compare_models, walk_forward
 
     contests, summary = _contests(args)
-    models = args.models or ["match-elo", "map-elo", "map-glicko"]
+    models = args.models or list(ALL_MODELS)
     out = {
         "training_set": summary,
         "evaluation": {
@@ -534,7 +636,21 @@ def cmd_predict(args) -> int:
     if hasattr(model, "explain_match"):
         # Map models answer per map first, then compose. Showing both makes the
         # mechanism visible: a modest map edge becomes a larger series edge.
-        p_map = model.map_probability(a, b)
+        if hasattr(model, "last_lineup"):
+            # A roster model needs to be told which five it is pricing; the
+            # honest pre-match answer is each team's last known lineup.
+            lineups = {k: model.last_lineup(t) for k, t in (("team_a", a), ("team_b", b))}
+            p_map = model.map_probability(a, b, lineups["team_a"], lineups["team_b"])
+            from .roster import player_names
+
+            known = player_names(args.db)
+            for key, lineup in lineups.items():
+                out[key]["lineup"] = [known.get(pid, str(pid)) for pid in lineup]
+                out[key]["strength"] = round(
+                    model.strength({"team_a": a, "team_b": b}[key], lineup), 1
+                )
+        else:
+            p_map = model.map_probability(a, b)
         out["p_team_a_wins_one_map"] = round(p_map, 4)
         out["per_series"] = {}
         for bo in (1, 3, 5):
@@ -562,6 +678,337 @@ def cmd_predict(args) -> int:
     return 0
 
 
+def _event_rows(args, contests):
+    """The matches of the one event a ``simulate`` call is about.
+
+    An event can be named by its vlr id or by a piece of its name, because the
+    id is what the data uses and the name is what a person remembers.
+    """
+    from .eventfmt import events_in
+
+    by_event = events_in(contests, min_matches=args.min_matches)
+    if not by_event:
+        raise SystemExit("no event in this database has enough matches to have a format")
+    token = str(args.event)
+    if token.isdigit() and int(token) in by_event:
+        return by_event[int(token)]
+    hits = {
+        eid: rows
+        for eid, rows in by_event.items()
+        if token.casefold() in (rows[0].event_name or "").casefold()
+    }
+    if len(hits) == 1:
+        return next(iter(hits.values()))
+    if not hits:
+        recent = sorted(by_event.values(), key=lambda r: r[0].date, reverse=True)[:8]
+        raise SystemExit(
+            f"no event matches {token!r}. Recent events: "
+            + "; ".join(f"{r[0].event_id} {r[0].event_name}" for r in recent)
+        )
+    # Several matched: the most recent one is almost always what was meant, but
+    # say so rather than pick silently.
+    raise SystemExit(
+        f"{token!r} matches several events: "
+        + "; ".join(
+            f"{rows[0].event_id} {rows[0].event_name}"
+            for rows in sorted(hits.values(), key=lambda r: r[0].date, reverse=True)[:8]
+        )
+    )
+
+
+def cmd_format(args) -> int:
+    """Show the format inferred for an event, with no simulation."""
+    from .eventfmt import infer_tournament, realised_finish
+
+    contests, _ = _contests(args)
+    rows = _event_rows(args, contests)
+    tournament = infer_tournament(rows, draw=args.draw)
+    names = tournament.names
+    out = {
+        "format": tournament.describe(),
+        "matches": len(rows),
+        "actual_finish": [
+            [names.get(t, str(t)) for t in block] for block in realised_finish(rows)
+        ],
+    }
+    if args.fixtures:
+        out["fixtures"] = [
+            {
+                "stage": stage.name,
+                "key": f.key,
+                "round": f.label,
+                "bo": f.best_of,
+                "side1": _slot_text(f.side1, names),
+                "side2": _slot_text(f.side2, names),
+            }
+            for stage in tournament.stages
+            for f in stage.fixtures
+        ]
+    print(json.dumps(out, indent=2))
+    return 0
+
+
+def _slot_text(slot, names: dict) -> str:
+    from .tournament import Entrant, LoserOf, Placed, WinnerOf
+
+    if isinstance(slot, Entrant):
+        return names.get(slot.team, str(slot.team))
+    if isinstance(slot, WinnerOf):
+        return f"winner of {slot.fixture}"
+    if isinstance(slot, LoserOf):
+        return f"loser of {slot.fixture}"
+    if isinstance(slot, Placed):
+        return f"#{slot.position} of {slot.stage}"
+    return str(slot)
+
+
+def cmd_simulate(args) -> int:
+    """Simulate an event and print the finish distribution a Pick'ems needs."""
+    from .eventfmt import infer_tournament, realised_finish
+    from .simulate import compare_sampling, match_probability_shift, simulate_event
+
+    contests, summary = _contests(args)
+    rows = _event_rows(args, contests)
+    first = rows[0].date
+    # Everything before the event's first match, and nothing else: a bracket
+    # forecast is made before a ball is bowled, so the ratings freeze here.
+    history = [c for c in contests if c.date < first] if not args.use_all else contests
+    if not history:
+        raise SystemExit(
+            f"no matches before {first[:10]}, so there is nothing to rate this event from"
+        )
+    model = _build_model(args).fit(history)
+    tournament = infer_tournament(rows, draw=args.draw)
+    forecast = simulate_event(
+        tournament,
+        model,
+        runs=args.runs,
+        seed=args.seed,
+        sample=args.sd_scale > 0,
+        rating_sd=args.rating_sd,
+        ref_games=args.ref_games,
+        sd_scale=args.sd_scale,
+        as_of=first,
+    )
+    out = {
+        "training_set": summary,
+        "config": _model_config_dict(args),
+        "forecast_as_of": first,
+        "fitted_on": len(history),
+        **forecast.as_dict(top=args.top),
+    }
+    names = tournament.names
+    actual = realised_finish(rows)
+    if actual:
+        out["actual_finish"] = [[names.get(t, str(t)) for t in b] for b in actual[:4]]
+    if args.compare_sampling:
+        out["sampling_experiment"] = compare_sampling(
+            tournament,
+            model,
+            runs=args.runs,
+            seed=args.seed,
+            rating_sd=args.rating_sd,
+            ref_games=args.ref_games,
+            sd_scale=args.sd_scale or 1.0,
+            as_of=first,
+        )
+        out["per_match_shift"] = match_probability_shift(
+            model,
+            tournament.entrants,
+            draws=max(200, args.runs // 10),
+            seed=args.seed,
+            rating_sd=args.rating_sd,
+            ref_games=args.ref_games,
+        )
+    print(json.dumps(out, indent=2))
+    return 0
+
+
+def cmd_forecast(args) -> int:
+    """Produce the Pick'ems answer sheet for one event, played or not.
+
+    The difference from ``simulate`` is where the bracket comes from. ``simulate``
+    infers the format from an event's *results*, which means it can only be
+    pointed at an event that has already happened. This command reads the bracket
+    vlr has published, so it works on the event you actually have to fill a
+    Pick'ems in for.
+    """
+    from .fetch import VlrClient
+    from .pickems import build_forecast, find_event, write_report
+
+    event_id, event_name = find_event(args.db, args.event)
+    contests, summary = _contests(args)
+    rows = [r for r in contests if r.event_id == event_id]
+    # The freeze: everything before the event's first scheduled match. Taken from
+    # the fixture list rather than from the results, because for an upcoming
+    # event there are no results to take it from.
+    from .pickems import event_rows
+
+    scheduled = [r["scheduled_at"] for r in event_rows(args.db, event_id) if r["scheduled_at"]]
+    first = min(scheduled)
+    history = [c for c in contests if c.date < first]
+    if len(history) < args.min_history:
+        raise SystemExit(
+            f"only {len(history)} matches before {first[:10]}: not enough to rate this event from"
+        )
+    client = _client(args)
+    html = client.get(f"/event/{event_id}")
+    out = build_forecast(
+        args.db,
+        event_id,
+        event_name,
+        html,
+        history,
+        _build_model(args),
+        runs=args.runs,
+        seed=args.seed,
+        match_uncertainty=args.match_uncertainty,
+        sd_scale=args.sd_scale,
+    )
+    out["training_set"] = summary
+    out["played_already"] = len(rows)
+    slug = args.slug or _slug(event_name)
+    paths = write_report(out, args.out, slug)
+    out["written"] = paths
+    print(json.dumps({k: v for k, v in out.items() if k != "fixtures"}, indent=2))
+    for kind, path in paths.items():
+        logging.info("wrote %s: %s", kind, path)
+    return 0
+
+
+def _slug(name: str) -> str:
+    import re as _re
+
+    return _re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def cmd_bracket_check(args) -> int:
+    """Check the published-bracket reader against events whose results are known.
+
+    The forecast depends on reading an unplayed tree correctly, and the only
+    evidence available for that is played trees: resolve every slot with the real
+    winners and losers, and ask whether each fixture ends up with the two teams
+    that really played it.
+    """
+    from .bracketpage import check_against_results
+    from .fetch import VlrClient
+
+    contests, _ = _contests(args)
+    by_event: dict[int, list] = {}
+    for c in contests:
+        by_event.setdefault(c.event_id, []).append(c)
+    client = _client(args)
+    rows = []
+    checked = agreed = 0
+    for event_id, matches in sorted(by_event.items(), key=lambda kv: kv[1][0].date):
+        if len(matches) < args.min_matches:
+            continue
+        if args.since and matches[0].date < args.since:
+            continue
+        try:
+            res = check_against_results(client.get(f"/event/{event_id}"), matches)
+        except (ValueError, KeyError, IndexError) as exc:
+            rows.append({"event": matches[0].event_name, "error": str(exc)})
+            continue
+        checked += res["checked"]
+        agreed += res["agreed"]
+        rows.append(
+            {
+                "event": matches[0].event_name,
+                "fixtures": res["fixtures"],
+                "checked": res["checked"],
+                "agreed": res["agreed"],
+                "problems": res["problems"][:5],
+            }
+        )
+    print(
+        json.dumps(
+            {
+                "events": len(rows),
+                "fixtures_checked": checked,
+                "fixtures_agreed": agreed,
+                "agreement": round(agreed / checked, 4) if checked else None,
+                "per_event": rows,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def cmd_event_backtest(args) -> int:
+    """Replay past events the model never saw and score the finish distributions."""
+    from .eventbacktest import (
+        compare_variants,
+        replay_events,
+        summarise_replay,
+        sweep_sd_scale,
+    )
+
+    contests, summary = _contests(args)
+    notes: list[str] = []
+
+    def log(line: str) -> None:
+        notes.append(line)
+        logging.info(line)
+
+    common = dict(
+        eval_from=args.eval_from,
+        eval_to=args.eval_to,
+        runs=args.runs,
+        seed=args.seed,
+        rating_sd=args.rating_sd,
+        ref_games=args.ref_games,
+        sd_scale=args.sd_scale,
+        match_uncertainty=args.match_uncertainty,
+        draw=args.draw,
+        min_matches=args.min_matches,
+        min_history=args.min_history,
+    )
+    out = {
+        "training_set": summary,
+        "config": _model_config_dict(args),
+        "evaluation": {**{k: v for k, v in common.items()}, "model": args.model},
+    }
+    if args.sweep_sd:
+        scales = tuple(args.sweep_sd)
+        out["sd_scale_sweep"] = sweep_sd_scale(
+            contests,
+            lambda: _build_model(args),
+            scales=scales,
+            on_event=log,
+            **{k: v for k, v in common.items() if k not in ("sd_scale", "match_uncertainty")},
+        )
+    elif args.compare:
+        out["scores"] = compare_variants(
+            contests,
+            lambda: _build_model(args),
+            bins=args.bins,
+            on_event=log,
+            # Each variant sets its own uncertainty handling, so neither of
+            # those two can come from the shared options.
+            **{k: v for k, v in common.items() if k not in ("sd_scale", "match_uncertainty")},
+        )
+    else:
+        outcomes = replay_events(
+            contests,
+            lambda: _build_model(args),
+            sample=args.sd_scale > 0,
+            on_event=log,
+            **common,
+        )
+        if not outcomes:
+            raise SystemExit(
+                f"no event could be replayed from {args.eval_from}. Widen the window, "
+                "or lower --min-history."
+            )
+        out["scores"] = summarise_replay(outcomes, bins=args.bins)
+        out["events"] = [o.as_dict() for o in outcomes]
+    out["log"] = notes
+    print(json.dumps(out, indent=2))
+    return 0
+
+
 def _add_model_args(p, models: bool = False) -> None:
     """Options shared by every command that fits a rating.
 
@@ -575,17 +1022,19 @@ def _add_model_args(p, models: bool = False) -> None:
             "--models",
             nargs="+",
             default=None,
-            choices=["match-elo", "map-elo", "map-glicko"],
-            help="models to score head to head (default: all three)",
+            choices=list(ALL_MODELS),
+            help="models to score head to head (default: every one)",
         )
     p.add_argument(
         "--model",
         default="map-elo",
-        choices=["match-elo", "map-elo", "map-glicko"],
+        choices=list(ALL_MODELS),
         help=(
             "match-elo: one rating per team, fitted on who won the series. "
             "map-elo (default): fitted on individual maps, composed into a "
-            "series. map-glicko: map-level, with an uncertainty term"
+            "series. map-glicko: map-level, with an uncertainty term. "
+            "roster-elo: map-level, able to blend in player ratings. "
+            "player-elo: the same with team strength taken from the lineup"
         ),
     )
     p.add_argument("--tier", default="t1", help="event tier to fit on: t1 (default) or all")
@@ -665,6 +1114,64 @@ def _add_model_args(p, models: bool = False) -> None:
         ),
     )
 
+    # -- roster / player ratings (--model roster-elo / player-elo)
+    p.add_argument(
+        "--player-k",
+        type=float,
+        default=None,
+        help="learning rate of each player's rating, per map played",
+    )
+    p.add_argument(
+        "--player-weight",
+        type=float,
+        default=None,
+        help=(
+            "share of a team's strength taken from the mean rating of its "
+            "lineup; 0 ignores the roster, 1 ignores the team id"
+        ),
+    )
+    p.add_argument(
+        "--player-prior-maps",
+        type=float,
+        default=None,
+        help="maps a player needs before his rating is trusted (shrinkage)",
+    )
+    p.add_argument(
+        "--player-season-regression",
+        type=float,
+        default=None,
+        help="season-break regression for player ratings (defaults to the team one)",
+    )
+    p.add_argument(
+        "--continuity-shrink",
+        type=float,
+        default=None,
+        help=(
+            "how far a team rating is pulled to the mean when its lineup has "
+            "changed since the results that earned it"
+        ),
+    )
+    p.add_argument(
+        "--perf-weight",
+        type=float,
+        default=None,
+        help=(
+            "weight on the mean player-rating gap in the learning target, "
+            "alongside the win and the round share"
+        ),
+    )
+    p.add_argument("--perf-scale", type=float, default=None,
+                   help="mean player-rating gap that counts as clearly better")
+    p.add_argument(
+        "--use-known-lineup",
+        action="store_true",
+        help=(
+            "forecast from the lineup actually fielded rather than the last one "
+            "seen. A day-of forecast has this; a pre-tournament bracket does "
+            "not, so it measures what knowing the lineup is worth"
+        ),
+    )
+
     # -- Glicko only
     p.add_argument("--initial-rd", type=float, default=None, help="Glicko: starting uncertainty")
     p.add_argument("--min-rd", type=float, default=None, help="Glicko: floor on uncertainty")
@@ -673,6 +1180,61 @@ def _add_model_args(p, models: bool = False) -> None:
         type=float,
         default=None,
         help="Glicko: rating points of uncertainty added per sqrt(day) of inactivity",
+    )
+
+
+def _add_sim_args(p) -> None:
+    """Options shared by the simulator and its backtest."""
+    p.add_argument("--runs", type=int, default=20000, help="simulated tournaments")
+    p.add_argument("--seed", type=int, default=0, help="rng seed, so a run is reproducible")
+    p.add_argument(
+        "--rating-sd",
+        type=float,
+        default=DEFAULT_RATING_SD,
+        help=(
+            "rating points of uncertainty per team, for a model with no notion "
+            "of its own. Glicko supplies its own rd and ignores this"
+        ),
+    )
+    p.add_argument(
+        "--ref-games",
+        type=float,
+        default=DEFAULT_REF_GAMES,
+        help="matches at which --rating-sd applies; it scales as sqrt(ref/games)",
+    )
+    p.add_argument(
+        "--match-uncertainty",
+        action="store_true",
+        help=(
+            "play each series at the model's own uncertainty-aware probability "
+            "(Glicko's g(rd)) instead of a sharp logistic, with no rating draw"
+        ),
+    )
+    p.add_argument(
+        "--sd-scale",
+        type=float,
+        default=0.0,
+        help=(
+            "multiply every team's rating uncertainty by this before drawing a "
+            "rating table per simulated run. 0 is the point estimate, 1 takes "
+            "the model's own posterior at face value. The default is 0 because "
+            "the event backtest chose it: see docs/results-brackets.md"
+        ),
+    )
+    p.add_argument(
+        "--draw",
+        default="full",
+        choices=["full", "observed"],
+        help=(
+            "full: simulate every stage, feeding later brackets from simulated "
+            "standings. observed: take each stage's entrants as they really were"
+        ),
+    )
+    p.add_argument(
+        "--min-matches",
+        type=int,
+        default=8,
+        help="matches an event needs before it is treated as having a format",
     )
 
 
@@ -759,7 +1321,21 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ratings", help="fit Elo ratings and print the strength table")
     _add_model_args(p)
     p.add_argument("--top", type=int, default=30)
+    p.add_argument(
+        "--min-player-maps",
+        type=int,
+        default=30,
+        help="maps a player needs to appear in the player table",
+    )
     p.set_defaults(func=cmd_ratings)
+
+    p = sub.add_parser(
+        "churn",
+        help="how often tier-1 rosters change, and who moved between teams",
+    )
+    _add_model_args(p)
+    p.add_argument("--top", type=int, default=20)
+    p.set_defaults(func=cmd_churn)
 
     p = sub.add_parser(
         "backtest",
@@ -808,6 +1384,113 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("team_b")
     p.add_argument("--best-of", type=int, default=3, choices=[1, 3, 5])
     p.set_defaults(func=cmd_predict)
+
+    p = sub.add_parser(
+        "format",
+        help="show the tournament format inferred for one event",
+    )
+    _add_model_args(p)
+    p.add_argument("event", help="vlr event id, or part of the event name")
+    p.add_argument("--draw", default="full", choices=["full", "observed"])
+    p.add_argument("--min-matches", type=int, default=8)
+    p.add_argument("--fixtures", action="store_true", help="list every fixture and its slots")
+    p.set_defaults(func=cmd_format)
+
+    p = sub.add_parser(
+        "simulate",
+        help="simulate an event and print who wins it, how often",
+    )
+    _add_model_args(p)
+    _add_sim_args(p)
+    p.add_argument("event", help="vlr event id, or part of the event name")
+    p.add_argument("--top", type=int, default=16)
+    p.add_argument(
+        "--use-all",
+        action="store_true",
+        help=(
+            "fit on every match in the database, including the event's own. "
+            "Dishonest as a forecast; useful only for inspecting the machinery"
+        ),
+    )
+    p.add_argument(
+        "--compare-sampling",
+        action="store_true",
+        help="also run the event without the rating draw, and report the difference",
+    )
+    p.set_defaults(func=cmd_simulate)
+
+    p = sub.add_parser(
+        "forecast",
+        help="the Pick'ems answer sheet for one event, from its published bracket",
+    )
+    _add_model_args(p)
+    _add_sim_args(p)
+    p.add_argument("event", help="vlr event id, or part of the event name")
+    p.add_argument("--out", default="docs/forecasts", help="directory for the report")
+    p.add_argument("--slug", default=None, help="file name stem; defaults to the event name")
+    p.add_argument(
+        "--min-history",
+        type=int,
+        default=200,
+        help="matches the ratings must be fitted on before the event",
+    )
+    p.add_argument(
+        "--sharp",
+        action="store_false",
+        dest="match_uncertainty",
+        help=(
+            "play each series at a plain logistic of the rating gap instead of "
+            "the model's uncertainty-aware probability. The event backtest "
+            "prefers the latter, which is why it is the default here"
+        ),
+    )
+    # Measured, not assumed: over 46 events and four seeds, playing each series
+    # at the model's own g(rd)-aware probability beat the sharp logistic on
+    # champion log loss every time (mean -0.018, see docs/results-pickems.md).
+    p.set_defaults(func=cmd_forecast, match_uncertainty=True)
+
+    p = sub.add_parser(
+        "bracket-check",
+        help="check the published-bracket reader against events already played",
+    )
+    _add_model_args(p)
+    p.add_argument("--min-matches", type=int, default=8)
+    p.add_argument("--since", default=None, help="only events starting on or after this date")
+    p.set_defaults(func=cmd_bracket_check)
+
+    p = sub.add_parser(
+        "event-backtest",
+        help="replay past events blind and score the simulated finish distributions",
+    )
+    _add_model_args(p)
+    _add_sim_args(p)
+    p.add_argument("--eval-from", default="2024-01-01", help="replay events starting here")
+    p.add_argument("--eval-to", default=None)
+    p.add_argument(
+        "--min-history",
+        type=int,
+        default=200,
+        help="matches the ratings must be fitted on before an event is replayed",
+    )
+    p.add_argument(
+        "--compare",
+        action="store_true",
+        help="also score the point-estimate and format-only variants",
+    )
+    p.add_argument(
+        "--sweep-sd",
+        type=float,
+        nargs="+",
+        default=None,
+        metavar="SCALE",
+        help=(
+            "replay the same events at each of these uncertainty scales, to "
+            "measure how much uncertainty the event forecast wants. 0 is the "
+            "point estimate, 1 the model's own posterior"
+        ),
+    )
+    p.add_argument("--bins", type=int, default=5)
+    p.set_defaults(func=cmd_event_backtest)
 
     return parser
 

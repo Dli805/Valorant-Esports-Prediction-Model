@@ -1,0 +1,2284 @@
+{
+  "event": {
+    "id": 3176,
+    "name": "VCT 2027: EMEA Kickoff",
+    "first_match": "2027-01-14 11:00:00"
+  },
+  "model": "map-glicko",
+  "config": {
+    "initial": 1500.0,
+    "initial_rd": 350.0,
+    "min_rd": 30.0,
+    "max_rd": 350.0,
+    "scale": 300.0,
+    "c": 3.0,
+    "margin_weight": 1.0,
+    "season_regression": 0.0,
+    "season_rd_bump": 100.0,
+    "correlation": 0.0,
+    "veto": false,
+    "pool_window": 400,
+    "pool_size": 7
+  },
+  "runs": 20000,
+  "fitted_on": 1960,
+  "variant": "match-uncertainty",
+  "format": {
+    "event_id": 3176,
+    "event": "VCT 2027: EMEA Kickoff",
+    "entrants": 12,
+    "stages": [
+      {
+        "name": "bracket",
+        "kind": "bracket",
+        "fixtures": 30,
+        "advance": 0,
+        "teams": 12,
+        "rounds": [
+          "TBD: Upper Round 1",
+          "TBD: Middle Round 1",
+          "TBD: Lower Round 1",
+          "TBD: Upper Round 2",
+          "TBD: Middle Round 2",
+          "TBD: Lower Round 2",
+          "TBD: Upper Round 3",
+          "TBD: Middle Round 3",
+          "TBD: Lower Round 3",
+          "TBD: Upper Final",
+          "TBD: Middle Round 4",
+          "TBD: Lower Round 4",
+          "TBD: Middle Final",
+          "TBD: Lower Round 5",
+          "TBD: Lower Final"
+        ]
+      }
+    ]
+  },
+  "notes": [],
+  "teams": [
+    {
+      "team": "Team Vitality",
+      "team_id": 2059,
+      "rating": 1542.5,
+      "rating_sd": 0.0,
+      "p_champion": 0.1779,
+      "p_final": 0.3312,
+      "p_top4": 0.5074,
+      "p_advance": 1.0,
+      "mean_place": 5.04,
+      "rd": 45.3,
+      "matches": 91
+    },
+    {
+      "team": "Karmine Corp",
+      "team_id": 8877,
+      "rating": 1542.1,
+      "rating_sd": 0.0,
+      "p_champion": 0.1666,
+      "p_final": 0.3154,
+      "p_top4": 0.4976,
+      "p_advance": 1.0,
+      "mean_place": 5.09,
+      "rd": 52.0,
+      "matches": 72
+    },
+    {
+      "team": "Team Liquid",
+      "team_id": 474,
+      "rating": 1537.4,
+      "rating_sd": 0.0,
+      "p_champion": 0.1585,
+      "p_final": 0.2939,
+      "p_top4": 0.4726,
+      "p_advance": 1.0,
+      "mean_place": 5.28,
+      "rd": 48.8,
+      "matches": 105
+    },
+    {
+      "team": "FUT Esports",
+      "team_id": 1184,
+      "rating": 1518.8,
+      "rating_sd": 0.0,
+      "p_champion": 0.1193,
+      "p_final": 0.2308,
+      "p_top4": 0.3881,
+      "p_advance": 1.0,
+      "mean_place": 5.89,
+      "rd": 48.7,
+      "matches": 98
+    },
+    {
+      "team": "Team Heretics",
+      "team_id": 1001,
+      "rating": 1524.7,
+      "rating_sd": 0.0,
+      "p_champion": 0.0633,
+      "p_final": 0.1366,
+      "p_top4": 0.3256,
+      "p_advance": 1.0,
+      "mean_place": 6.57,
+      "rd": 53.3,
+      "matches": 105
+    },
+    {
+      "team": "BBL Esports",
+      "team_id": 397,
+      "rating": 1518.2,
+      "rating_sd": 0.0,
+      "p_champion": 0.0562,
+      "p_final": 0.1182,
+      "p_top4": 0.3003,
+      "p_advance": 1.0,
+      "mean_place": 6.8,
+      "rd": 56.0,
+      "matches": 65
+    },
+    {
+      "team": "Mix My Miks",
+      "team_id": 23069,
+      "rating": 1500.0,
+      "rating_sd": 0.0,
+      "p_champion": 0.0466,
+      "p_final": 0.1037,
+      "p_top4": 0.2618,
+      "p_advance": 1.0,
+      "mean_place": 7.15,
+      "rd": 350.0,
+      "matches": 0
+    },
+    {
+      "team": "Gentle Mates",
+      "team_id": 12694,
+      "rating": 1506.7,
+      "rating_sd": 0.0,
+      "p_champion": 0.0463,
+      "p_final": 0.0999,
+      "p_top4": 0.2594,
+      "p_advance": 1.0,
+      "mean_place": 7.12,
+      "rd": 56.1,
+      "matches": 49
+    },
+    {
+      "team": "Galatasaray Esports",
+      "team_id": 4572,
+      "rating": 1500.0,
+      "rating_sd": 0.0,
+      "p_champion": 0.0454,
+      "p_final": 0.1011,
+      "p_top4": 0.2564,
+      "p_advance": 1.0,
+      "mean_place": 7.19,
+      "rd": 350.0,
+      "matches": 0
+    },
+    {
+      "team": "Mandatory",
+      "team_id": 7967,
+      "rating": 1500.0,
+      "rating_sd": 0.0,
+      "p_champion": 0.0426,
+      "p_final": 0.0975,
+      "p_top4": 0.2521,
+      "p_advance": 1.0,
+      "mean_place": 7.2,
+      "rd": 350.0,
+      "matches": 0
+    },
+    {
+      "team": "Bar\u00e7a eSports",
+      "team_id": 14461,
+      "rating": 1500.0,
+      "rating_sd": 0.0,
+      "p_champion": 0.0413,
+      "p_final": 0.0926,
+      "p_top4": 0.246,
+      "p_advance": 1.0,
+      "mean_place": 7.28,
+      "rd": 350.0,
+      "matches": 0
+    },
+    {
+      "team": "FNATIC",
+      "team_id": 2593,
+      "rating": 1503.5,
+      "rating_sd": 0.0,
+      "p_champion": 0.036,
+      "p_final": 0.0791,
+      "p_top4": 0.2324,
+      "p_advance": 1.0,
+      "mean_place": 7.38,
+      "rd": 56.5,
+      "matches": 118
+    }
+  ],
+  "fixtures": [
+    {
+      "label": "TBD: Upper Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 1.0,
+          "p_win": 0.4851,
+          "p_win_given_in": 0.4851
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 1.0,
+          "p_win": 0.5149,
+          "p_win_given_in": 0.5149
+        }
+      ],
+      "key": "111",
+      "best_of": 3,
+      "match_id": 801905,
+      "scheduled_at": "2027-01-14 11:00:00",
+      "known_sides": 2,
+      "url": "https://www.vlr.gg/801905"
+    },
+    {
+      "label": "TBD: Upper Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 1.0,
+          "p_win": 0.4994,
+          "p_win_given_in": 0.4994
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 1.0,
+          "p_win": 0.5007,
+          "p_win_given_in": 0.5007
+        }
+      ],
+      "key": "121",
+      "best_of": 3,
+      "match_id": 801906,
+      "scheduled_at": "2027-01-14 11:00:00",
+      "known_sides": 2,
+      "url": "https://www.vlr.gg/801906"
+    },
+    {
+      "label": "TBD: Upper Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 1.0,
+          "p_win": 0.5423,
+          "p_win_given_in": 0.5423
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 1.0,
+          "p_win": 0.4577,
+          "p_win_given_in": 0.4577
+        }
+      ],
+      "key": "131",
+      "best_of": 3,
+      "match_id": 801907,
+      "scheduled_at": "2027-01-14 11:00:00",
+      "known_sides": 2,
+      "url": "https://www.vlr.gg/801907"
+    },
+    {
+      "label": "TBD: Upper Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 1.0,
+          "p_win": 0.4617,
+          "p_win_given_in": 0.4617
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 1.0,
+          "p_win": 0.5383,
+          "p_win_given_in": 0.5383
+        }
+      ],
+      "key": "141",
+      "best_of": 3,
+      "match_id": 801908,
+      "scheduled_at": "2027-01-14 11:00:00",
+      "known_sides": 2,
+      "url": "https://www.vlr.gg/801908"
+    },
+    {
+      "label": "TBD: Middle Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.5149,
+          "p_win": 0.2385,
+          "p_win_given_in": 0.4632
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.4851,
+          "p_win": 0.2203,
+          "p_win_given_in": 0.4542
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.4219,
+          "p_win": 0.2424,
+          "p_win_given_in": 0.5744
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.3009,
+          "p_win": 0.1591,
+          "p_win_given_in": 0.5287
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.2772,
+          "p_win": 0.1397,
+          "p_win_given_in": 0.504
+        }
+      ],
+      "key": "112",
+      "best_of": 3,
+      "match_id": 801916,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801916"
+    },
+    {
+      "label": "TBD: Middle Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.5007,
+          "p_win": 0.2314,
+          "p_win_given_in": 0.4623
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.4994,
+          "p_win": 0.2293,
+          "p_win_given_in": 0.4591
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.4477,
+          "p_win": 0.2499,
+          "p_win_given_in": 0.5581
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.2931,
+          "p_win": 0.1578,
+          "p_win_given_in": 0.5382
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.2591,
+          "p_win": 0.1316,
+          "p_win_given_in": 0.508
+        }
+      ],
+      "key": "122",
+      "best_of": 3,
+      "match_id": 801917,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801917"
+    },
+    {
+      "label": "TBD: Middle Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.5423,
+          "p_win": 0.2534,
+          "p_win_given_in": 0.4672
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.4577,
+          "p_win": 0.2334,
+          "p_win_given_in": 0.5098
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.4275,
+          "p_win": 0.2364,
+          "p_win_given_in": 0.553
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.288,
+          "p_win": 0.1396,
+          "p_win_given_in": 0.4846
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.2844,
+          "p_win": 0.1373,
+          "p_win_given_in": 0.4827
+        }
+      ],
+      "key": "132",
+      "best_of": 3,
+      "match_id": 801918,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801918"
+    },
+    {
+      "label": "TBD: Middle Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.5383,
+          "p_win": 0.2576,
+          "p_win_given_in": 0.4785
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.4683,
+          "p_win": 0.2472,
+          "p_win_given_in": 0.5279
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.4617,
+          "p_win": 0.2369,
+          "p_win_given_in": 0.5129
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.2746,
+          "p_win": 0.134,
+          "p_win_given_in": 0.488
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.2571,
+          "p_win": 0.1244,
+          "p_win_given_in": 0.4838
+        }
+      ],
+      "key": "142",
+      "best_of": 3,
+      "match_id": 801919,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801919"
+    },
+    {
+      "label": "TBD: Lower Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.2764,
+          "p_win": 0.1353,
+          "p_win_given_in": 0.4893
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.2701,
+          "p_win": 0.1301,
+          "p_win_given_in": 0.4817
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.2692,
+          "p_win": 0.1296,
+          "p_win_given_in": 0.4816
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.2647,
+          "p_win": 0.126,
+          "p_win_given_in": 0.4757
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.1978,
+          "p_win": 0.1099,
+          "p_win_given_in": 0.5555
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.1795,
+          "p_win": 0.0987,
+          "p_win_given_in": 0.5494
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1418,
+          "p_win": 0.0737,
+          "p_win_given_in": 0.5197
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.1375,
+          "p_win": 0.0677,
+          "p_win_given_in": 0.492
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1353,
+          "p_win": 0.0708,
+          "p_win_given_in": 0.5231
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.1275,
+          "p_win": 0.0583,
+          "p_win_given_in": 0.4576
+        }
+      ],
+      "key": "113",
+      "best_of": 3,
+      "match_id": 801926,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801926"
+    },
+    {
+      "label": "TBD: Lower Round 1",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.2889,
+          "p_win": 0.1398,
+          "p_win_given_in": 0.4839
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.2807,
+          "p_win": 0.1321,
+          "p_win_given_in": 0.4708
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.2249,
+          "p_win": 0.1118,
+          "p_win_given_in": 0.4971
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.2244,
+          "p_win": 0.1193,
+          "p_win_given_in": 0.5319
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.2211,
+          "p_win": 0.1105,
+          "p_win_given_in": 0.4995
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.1911,
+          "p_win": 0.1101,
+          "p_win_given_in": 0.5764
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1484,
+          "p_win": 0.0727,
+          "p_win_given_in": 0.4901
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.1472,
+          "p_win": 0.0733,
+          "p_win_given_in": 0.4981
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.1406,
+          "p_win": 0.0678,
+          "p_win_given_in": 0.4819
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.1327,
+          "p_win": 0.0625,
+          "p_win_given_in": 0.471
+        }
+      ],
+      "key": "123",
+      "best_of": 3,
+      "match_id": 801927,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801927"
+    },
+    {
+      "label": "TBD: Upper Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 1.0,
+          "p_win": 0.5316,
+          "p_win_given_in": 0.5316
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.5149,
+          "p_win": 0.2403,
+          "p_win_given_in": 0.4667
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.4851,
+          "p_win": 0.2281,
+          "p_win_given_in": 0.4701
+        }
+      ],
+      "key": "211",
+      "best_of": 3,
+      "match_id": 801909,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 1,
+      "url": "https://www.vlr.gg/801909"
+    },
+    {
+      "label": "TBD: Upper Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 1.0,
+          "p_win": 0.5725,
+          "p_win_given_in": 0.5725
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.5007,
+          "p_win": 0.2126,
+          "p_win_given_in": 0.4246
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.4994,
+          "p_win": 0.2149,
+          "p_win_given_in": 0.4304
+        }
+      ],
+      "key": "221",
+      "best_of": 3,
+      "match_id": 801910,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 1,
+      "url": "https://www.vlr.gg/801910"
+    },
+    {
+      "label": "TBD: Upper Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 1.0,
+          "p_win": 0.5523,
+          "p_win_given_in": 0.5523
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.5423,
+          "p_win": 0.2492,
+          "p_win_given_in": 0.4595
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.4577,
+          "p_win": 0.1986,
+          "p_win_given_in": 0.4339
+        }
+      ],
+      "key": "231",
+      "best_of": 3,
+      "match_id": 801911,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 1,
+      "url": "https://www.vlr.gg/801911"
+    },
+    {
+      "label": "TBD: Upper Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 1.0,
+          "p_win": 0.5781,
+          "p_win_given_in": 0.5781
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.5383,
+          "p_win": 0.2374,
+          "p_win_given_in": 0.441
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.4617,
+          "p_win": 0.1845,
+          "p_win_given_in": 0.3997
+        }
+      ],
+      "key": "241",
+      "best_of": 3,
+      "match_id": 801912,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 1,
+      "url": "https://www.vlr.gg/801912"
+    },
+    {
+      "label": "TBD: Middle Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.2499,
+          "p_win": 0.1394,
+          "p_win_given_in": 0.5576
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.2424,
+          "p_win": 0.1363,
+          "p_win_given_in": 0.5626
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.2385,
+          "p_win": 0.1168,
+          "p_win_given_in": 0.4899
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.2314,
+          "p_win": 0.1071,
+          "p_win_given_in": 0.4625
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.2293,
+          "p_win": 0.1083,
+          "p_win_given_in": 0.4724
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.2203,
+          "p_win": 0.1053,
+          "p_win_given_in": 0.4779
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1591,
+          "p_win": 0.0783,
+          "p_win_given_in": 0.4921
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1578,
+          "p_win": 0.0823,
+          "p_win_given_in": 0.5214
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.1397,
+          "p_win": 0.0651,
+          "p_win_given_in": 0.4664
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.1316,
+          "p_win": 0.0611,
+          "p_win_given_in": 0.4641
+        }
+      ],
+      "key": "212",
+      "best_of": 3,
+      "match_id": 801920,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801920"
+    },
+    {
+      "label": "TBD: Middle Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.2576,
+          "p_win": 0.1186,
+          "p_win_given_in": 0.4603
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.2534,
+          "p_win": 0.1226,
+          "p_win_given_in": 0.4839
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.2472,
+          "p_win": 0.1221,
+          "p_win_given_in": 0.4936
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.2369,
+          "p_win": 0.1204,
+          "p_win_given_in": 0.5083
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.2364,
+          "p_win": 0.1384,
+          "p_win_given_in": 0.5852
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.2334,
+          "p_win": 0.1256,
+          "p_win_given_in": 0.5382
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1396,
+          "p_win": 0.066,
+          "p_win_given_in": 0.4728
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.1373,
+          "p_win": 0.0659,
+          "p_win_given_in": 0.48
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.134,
+          "p_win": 0.0614,
+          "p_win_given_in": 0.4586
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.1244,
+          "p_win": 0.0591,
+          "p_win_given_in": 0.4753
+        }
+      ],
+      "key": "222",
+      "best_of": 3,
+      "match_id": 801921,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801921"
+    },
+    {
+      "label": "TBD: Lower Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.2067,
+          "p_win": 0.0965,
+          "p_win_given_in": 0.467
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.2037,
+          "p_win": 0.0969,
+          "p_win_given_in": 0.4757
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.2011,
+          "p_win": 0.0964,
+          "p_win_given_in": 0.4797
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.2005,
+          "p_win": 0.0943,
+          "p_win_given_in": 0.4703
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.1985,
+          "p_win": 0.0979,
+          "p_win_given_in": 0.4929
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1902,
+          "p_win": 0.095,
+          "p_win_given_in": 0.4999
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.1891,
+          "p_win": 0.0903,
+          "p_win_given_in": 0.4778
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1785,
+          "p_win": 0.0966,
+          "p_win_given_in": 0.5413
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.1252,
+          "p_win": 0.0636,
+          "p_win_given_in": 0.508
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.1099,
+          "p_win": 0.0619,
+          "p_win_given_in": 0.5637
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.0987,
+          "p_win": 0.0549,
+          "p_win_given_in": 0.556
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.098,
+          "p_win": 0.0556,
+          "p_win_given_in": 0.5665
+        }
+      ],
+      "key": "213",
+      "best_of": 3,
+      "match_id": 801928,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801928"
+    },
+    {
+      "label": "TBD: Lower Round 2",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.2104,
+          "p_win": 0.0984,
+          "p_win_given_in": 0.4676
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.2067,
+          "p_win": 0.0963,
+          "p_win_given_in": 0.4657
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.1977,
+          "p_win": 0.097,
+          "p_win_given_in": 0.4909
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1948,
+          "p_win": 0.1017,
+          "p_win_given_in": 0.5222
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1937,
+          "p_win": 0.0959,
+          "p_win_given_in": 0.4954
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1926,
+          "p_win": 0.0955,
+          "p_win_given_in": 0.4958
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.1842,
+          "p_win": 0.0884,
+          "p_win_given_in": 0.48
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.1828,
+          "p_win": 0.0893,
+          "p_win_given_in": 0.4885
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.1105,
+          "p_win": 0.0546,
+          "p_win_given_in": 0.4948
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.1105,
+          "p_win": 0.0619,
+          "p_win_given_in": 0.5595
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.1101,
+          "p_win": 0.0625,
+          "p_win_given_in": 0.5679
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.106,
+          "p_win": 0.0584,
+          "p_win_given_in": 0.5509
+        }
+      ],
+      "key": "223",
+      "best_of": 3,
+      "match_id": 801929,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801929"
+    },
+    {
+      "label": "TBD: Upper Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.5725,
+          "p_win": 0.3273,
+          "p_win_given_in": 0.5718
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.5316,
+          "p_win": 0.2552,
+          "p_win_given_in": 0.4801
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.2403,
+          "p_win": 0.11,
+          "p_win_given_in": 0.4576
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.2281,
+          "p_win": 0.1054,
+          "p_win_given_in": 0.4622
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.2149,
+          "p_win": 0.0986,
+          "p_win_given_in": 0.4588
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.2126,
+          "p_win": 0.1035,
+          "p_win_given_in": 0.4866
+        }
+      ],
+      "key": "311",
+      "best_of": 3,
+      "match_id": 801913,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801913"
+    },
+    {
+      "label": "TBD: Upper Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.5781,
+          "p_win": 0.3018,
+          "p_win_given_in": 0.5221
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.5523,
+          "p_win": 0.291,
+          "p_win_given_in": 0.527
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.2492,
+          "p_win": 0.1243,
+          "p_win_given_in": 0.4989
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.2374,
+          "p_win": 0.1129,
+          "p_win_given_in": 0.4759
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.1986,
+          "p_win": 0.0894,
+          "p_win_given_in": 0.4502
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.1845,
+          "p_win": 0.0805,
+          "p_win_given_in": 0.4362
+        }
+      ],
+      "key": "321",
+      "best_of": 3,
+      "match_id": 801914,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801914"
+    },
+    {
+      "label": "TBD: Middle Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.2764,
+          "p_win": 0.1405,
+          "p_win_given_in": 0.5083
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.2452,
+          "p_win": 0.1368,
+          "p_win_given_in": 0.558
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.2395,
+          "p_win": 0.114,
+          "p_win_given_in": 0.476
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.2356,
+          "p_win": 0.1097,
+          "p_win_given_in": 0.4655
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.2233,
+          "p_win": 0.1071,
+          "p_win_given_in": 0.4793
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.2175,
+          "p_win": 0.1027,
+          "p_win_given_in": 0.4723
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.1394,
+          "p_win": 0.0751,
+          "p_win_given_in": 0.5389
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.1363,
+          "p_win": 0.0747,
+          "p_win_given_in": 0.5482
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.0823,
+          "p_win": 0.0413,
+          "p_win_given_in": 0.5021
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.0783,
+          "p_win": 0.0378,
+          "p_win_given_in": 0.4828
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.0651,
+          "p_win": 0.0299,
+          "p_win_given_in": 0.4582
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.0611,
+          "p_win": 0.0305,
+          "p_win_given_in": 0.4984
+        }
+      ],
+      "key": "312",
+      "best_of": 3,
+      "match_id": 801922,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801922"
+    },
+    {
+      "label": "TBD: Middle Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.2763,
+          "p_win": 0.1577,
+          "p_win_given_in": 0.5706
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.2612,
+          "p_win": 0.1393,
+          "p_win_given_in": 0.5331
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.2505,
+          "p_win": 0.1284,
+          "p_win_given_in": 0.5127
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.2448,
+          "p_win": 0.1199,
+          "p_win_given_in": 0.4898
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.2318,
+          "p_win": 0.1082,
+          "p_win_given_in": 0.467
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.2226,
+          "p_win": 0.1011,
+          "p_win_given_in": 0.454
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.1384,
+          "p_win": 0.0722,
+          "p_win_given_in": 0.5215
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.1221,
+          "p_win": 0.0593,
+          "p_win_given_in": 0.4859
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.066,
+          "p_win": 0.0294,
+          "p_win_given_in": 0.4447
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.0659,
+          "p_win": 0.0297,
+          "p_win_given_in": 0.4507
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.0614,
+          "p_win": 0.0282,
+          "p_win_given_in": 0.4589
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.0591,
+          "p_win": 0.0268,
+          "p_win_given_in": 0.4535
+        }
+      ],
+      "key": "322",
+      "best_of": 3,
+      "match_id": 801923,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801923"
+    },
+    {
+      "label": "TBD: Lower Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.2238,
+          "p_win": 0.1066,
+          "p_win_given_in": 0.4763
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.2198,
+          "p_win": 0.1054,
+          "p_win_given_in": 0.4795
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.2127,
+          "p_win": 0.1007,
+          "p_win_given_in": 0.4733
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.2117,
+          "p_win": 0.1017,
+          "p_win_given_in": 0.4803
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.1995,
+          "p_win": 0.0997,
+          "p_win_given_in": 0.4997
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.1639,
+          "p_win": 0.0899,
+          "p_win_given_in": 0.5485
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1376,
+          "p_win": 0.0706,
+          "p_win_given_in": 0.5127
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1356,
+          "p_win": 0.0668,
+          "p_win_given_in": 0.4928
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.1318,
+          "p_win": 0.0637,
+          "p_win_given_in": 0.4833
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.1262,
+          "p_win": 0.0708,
+          "p_win_given_in": 0.561
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.121,
+          "p_win": 0.0579,
+          "p_win_given_in": 0.4785
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.1164,
+          "p_win": 0.0663,
+          "p_win_given_in": 0.5693
+        }
+      ],
+      "key": "313",
+      "best_of": 3,
+      "match_id": 801930,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801930"
+    },
+    {
+      "label": "TBD: Lower Round 3",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.2238,
+          "p_win": 0.1123,
+          "p_win_given_in": 0.5016
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.2219,
+          "p_win": 0.1056,
+          "p_win_given_in": 0.4759
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.2204,
+          "p_win": 0.1066,
+          "p_win_given_in": 0.4834
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.2178,
+          "p_win": 0.1019,
+          "p_win_given_in": 0.4679
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.1838,
+          "p_win": 0.0999,
+          "p_win_given_in": 0.5435
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.1771,
+          "p_win": 0.1017,
+          "p_win_given_in": 0.5744
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.1333,
+          "p_win": 0.0612,
+          "p_win_given_in": 0.4597
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1326,
+          "p_win": 0.0644,
+          "p_win_given_in": 0.486
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.1288,
+          "p_win": 0.0721,
+          "p_win_given_in": 0.5596
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.1226,
+          "p_win": 0.0583,
+          "p_win_given_in": 0.4761
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.1207,
+          "p_win": 0.0582,
+          "p_win_given_in": 0.4818
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.1174,
+          "p_win": 0.0578,
+          "p_win_given_in": 0.4928
+        }
+      ],
+      "key": "323",
+      "best_of": 3,
+      "match_id": 801931,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801931"
+    },
+    {
+      "label": "TBD: Upper Final",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.3273,
+          "p_win": 0.1779,
+          "p_win_given_in": 0.5433
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.3018,
+          "p_win": 0.1666,
+          "p_win_given_in": 0.5522
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.291,
+          "p_win": 0.1585,
+          "p_win_given_in": 0.5448
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.2552,
+          "p_win": 0.1193,
+          "p_win_given_in": 0.4676
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1243,
+          "p_win": 0.0633,
+          "p_win_given_in": 0.5093
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1129,
+          "p_win": 0.0562,
+          "p_win_given_in": 0.4976
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.11,
+          "p_win": 0.0463,
+          "p_win_given_in": 0.4211
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.1054,
+          "p_win": 0.0466,
+          "p_win_given_in": 0.4421
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1035,
+          "p_win": 0.0454,
+          "p_win_given_in": 0.4384
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.0986,
+          "p_win": 0.0426,
+          "p_win_given_in": 0.432
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.0894,
+          "p_win": 0.0413,
+          "p_win_given_in": 0.462
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.0805,
+          "p_win": 0.036,
+          "p_win_given_in": 0.4466
+        }
+      ],
+      "key": "411",
+      "best_of": 5,
+      "match_id": 801915,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801915"
+    },
+    {
+      "label": "TBD: Middle Round 4",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.2324,
+          "p_win": 0.1305,
+          "p_win_given_in": 0.5613
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.2144,
+          "p_win": 0.1187,
+          "p_win_given_in": 0.5535
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.2089,
+          "p_win": 0.1163,
+          "p_win_given_in": 0.5566
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.1998,
+          "p_win": 0.0974,
+          "p_win_given_in": 0.4872
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1697,
+          "p_win": 0.0849,
+          "p_win_given_in": 0.5006
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1577,
+          "p_win": 0.0767,
+          "p_win_given_in": 0.4867
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.1408,
+          "p_win": 0.0674,
+          "p_win_given_in": 0.4787
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.1387,
+          "p_win": 0.0663,
+          "p_win_given_in": 0.478
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.1379,
+          "p_win": 0.0629,
+          "p_win_given_in": 0.4558
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.1368,
+          "p_win": 0.0612,
+          "p_win_given_in": 0.4475
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1321,
+          "p_win": 0.06,
+          "p_win_given_in": 0.454
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.1309,
+          "p_win": 0.0578,
+          "p_win_given_in": 0.4419
+        }
+      ],
+      "key": "412",
+      "best_of": 3,
+      "match_id": 801924,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801924"
+    },
+    {
+      "label": "TBD: Lower Round 4",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1828,
+          "p_win": 0.0939,
+          "p_win_given_in": 0.5134
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1734,
+          "p_win": 0.0869,
+          "p_win_given_in": 0.5016
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.1707,
+          "p_win": 0.0954,
+          "p_win_given_in": 0.5592
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.168,
+          "p_win": 0.0949,
+          "p_win_given_in": 0.5649
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1661,
+          "p_win": 0.0767,
+          "p_win_given_in": 0.4621
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.1656,
+          "p_win": 0.0762,
+          "p_win_given_in": 0.4604
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.165,
+          "p_win": 0.0746,
+          "p_win_given_in": 0.452
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.1636,
+          "p_win": 0.0786,
+          "p_win_given_in": 0.4806
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.1635,
+          "p_win": 0.0775,
+          "p_win_given_in": 0.4737
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.162,
+          "p_win": 0.0775,
+          "p_win_given_in": 0.4782
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.162,
+          "p_win": 0.0892,
+          "p_win_given_in": 0.5508
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.1575,
+          "p_win": 0.0786,
+          "p_win_given_in": 0.4989
+        }
+      ],
+      "key": "413",
+      "best_of": 3,
+      "match_id": 801932,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801932"
+    },
+    {
+      "label": "TBD: Middle Final",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.2658,
+          "p_win": 0.1533,
+          "p_win_given_in": 0.5769
+        },
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.2656,
+          "p_win": 0.1487,
+          "p_win_given_in": 0.5601
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.2511,
+          "p_win": 0.1353,
+          "p_win_given_in": 0.5389
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.2333,
+          "p_win": 0.1114,
+          "p_win_given_in": 0.4776
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1459,
+          "p_win": 0.0733,
+          "p_win_given_in": 0.5022
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1335,
+          "p_win": 0.0619,
+          "p_win_given_in": 0.464
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.1265,
+          "p_win": 0.0536,
+          "p_win_given_in": 0.4237
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.1262,
+          "p_win": 0.057,
+          "p_win_given_in": 0.4521
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1181,
+          "p_win": 0.0558,
+          "p_win_given_in": 0.4723
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.1172,
+          "p_win": 0.0549,
+          "p_win_given_in": 0.4689
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.1144,
+          "p_win": 0.0513,
+          "p_win_given_in": 0.4489
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.1024,
+          "p_win": 0.0432,
+          "p_win_given_in": 0.4219
+        }
+      ],
+      "key": "512",
+      "best_of": 5,
+      "match_id": 801925,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801925"
+    },
+    {
+      "label": "TBD: Lower Round 5",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.1968,
+          "p_win": 0.1094,
+          "p_win_given_in": 0.5555
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.1911,
+          "p_win": 0.1024,
+          "p_win_given_in": 0.5357
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.1819,
+          "p_win": 0.1027,
+          "p_win_given_in": 0.565
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.181,
+          "p_win": 0.0934,
+          "p_win_given_in": 0.5159
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1786,
+          "p_win": 0.0905,
+          "p_win_given_in": 0.5067
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1679,
+          "p_win": 0.0817,
+          "p_win_given_in": 0.4866
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.153,
+          "p_win": 0.0697,
+          "p_win_given_in": 0.4552
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.152,
+          "p_win": 0.0711,
+          "p_win_given_in": 0.4674
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.1499,
+          "p_win": 0.0712,
+          "p_win_given_in": 0.4755
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.1496,
+          "p_win": 0.0687,
+          "p_win_given_in": 0.4589
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.1493,
+          "p_win": 0.069,
+          "p_win_given_in": 0.4622
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1489,
+          "p_win": 0.0703,
+          "p_win_given_in": 0.4723
+        }
+      ],
+      "key": "513",
+      "best_of": 3,
+      "match_id": 801933,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801933"
+    },
+    {
+      "label": "TBD: Lower Final",
+      "stage": "bracket",
+      "played": 1.0,
+      "sides": [
+        {
+          "team": "Karmine Corp",
+          "team_id": 8877,
+          "p_in": 0.2262,
+          "p_win": 0.1271,
+          "p_win_given_in": 0.5619
+        },
+        {
+          "team": "Team Liquid",
+          "team_id": 474,
+          "p_in": 0.2182,
+          "p_win": 0.1211,
+          "p_win_given_in": 0.555
+        },
+        {
+          "team": "FUT Esports",
+          "team_id": 1184,
+          "p_in": 0.2152,
+          "p_win": 0.1057,
+          "p_win_given_in": 0.4913
+        },
+        {
+          "team": "Team Vitality",
+          "team_id": 2059,
+          "p_in": 0.2152,
+          "p_win": 0.1216,
+          "p_win_given_in": 0.5648
+        },
+        {
+          "team": "Team Heretics",
+          "team_id": 1001,
+          "p_in": 0.1631,
+          "p_win": 0.0814,
+          "p_win_given_in": 0.4989
+        },
+        {
+          "team": "BBL Esports",
+          "team_id": 397,
+          "p_in": 0.1532,
+          "p_win": 0.0754,
+          "p_win_given_in": 0.4917
+        },
+        {
+          "team": "Gentle Mates",
+          "team_id": 12694,
+          "p_in": 0.1416,
+          "p_win": 0.0645,
+          "p_win_given_in": 0.4557
+        },
+        {
+          "team": "Mix My Miks",
+          "team_id": 23069,
+          "p_in": 0.1402,
+          "p_win": 0.0626,
+          "p_win_given_in": 0.4465
+        },
+        {
+          "team": "Bar\u00e7a eSports",
+          "team_id": 14461,
+          "p_in": 0.1343,
+          "p_win": 0.0594,
+          "p_win_given_in": 0.4423
+        },
+        {
+          "team": "Galatasaray Esports",
+          "team_id": 4572,
+          "p_in": 0.1326,
+          "p_win": 0.0611,
+          "p_win_given_in": 0.4608
+        },
+        {
+          "team": "Mandatory",
+          "team_id": 7967,
+          "p_in": 0.1319,
+          "p_win": 0.0638,
+          "p_win_given_in": 0.4837
+        },
+        {
+          "team": "FNATIC",
+          "team_id": 2593,
+          "p_in": 0.1282,
+          "p_win": 0.0563,
+          "p_win_given_in": 0.4395
+        }
+      ],
+      "key": "613",
+      "best_of": 5,
+      "match_id": 801934,
+      "scheduled_at": "2027-01-20 11:00:00",
+      "known_sides": 0,
+      "url": "https://www.vlr.gg/801934"
+    }
+  ],
+  "training_set": {
+    "contests": 1960,
+    "first": "2022-01-08 07:00:00",
+    "last": "2026-11-01 04:00:00",
+    "teams": 137,
+    "events": 58,
+    "per_season": {
+      "2022": 94,
+      "2023": 282,
+      "2024": 436,
+      "2025": 504,
+      "2026": 644
+    },
+    "with_market_odds": 1697,
+    "odds_coverage": 0.866,
+    "maps": 4954,
+    "maps_per_match": 2.53,
+    "matches_with_map_detail": 1960,
+    "players": 888,
+    "matches_with_lineups": 1960,
+    "lineup_coverage": 1.0,
+    "matches_with_player_ratings": 1754
+  },
+  "played_already": 0
+}

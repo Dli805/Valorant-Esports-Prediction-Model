@@ -112,6 +112,7 @@ def test_ingest_skips_stored_matches_and_survives_a_bad_page(
                 "skipped": 0,
                 "failed": 1,
                 "maps": 2,
+                "players": 30,
                 "out_of_window": 0,
             }
         # second run: the finished match is already stored, so it is skipped

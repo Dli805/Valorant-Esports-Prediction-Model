@@ -121,7 +121,7 @@ def ingest_stubs(
     Returns counts of stored / skipped / failed matches. A match that fails to
     fetch or parse is logged and skipped, so one bad page cannot end a backfill.
     """
-    counts = {"stored": 0, "skipped": 0, "failed": 0, "maps": 0, "out_of_window": 0}
+    counts = {"stored": 0, "skipped": 0, "failed": 0, "maps": 0, "players": 0, "out_of_window": 0}
     for stub in stubs:
         if limit is not None and counts["stored"] >= limit:
             break
@@ -144,6 +144,7 @@ def ingest_stubs(
         store.upsert_match(match)
         counts["stored"] += 1
         counts["maps"] += len(match.maps)
+        counts["players"] += len(match.players)
         log.info(
             "stored %s: %s %s-%s %s (%d maps)",
             match.match_id,
@@ -221,6 +222,7 @@ def backfill_events(
         "matches_out_of_window": 0,
         "matches_failed": 0,
         "maps_stored": 0,
+        "player_rows_stored": 0,
     }
 
     for event in iter_event_list_stubs(client, pages=pages, region=region, refresh=refresh):
@@ -316,6 +318,7 @@ def backfill_events(
         totals["matches_out_of_window"] += counts["out_of_window"]
         totals["matches_failed"] += counts["failed"]
         totals["maps_stored"] += counts["maps"]
+        totals["player_rows_stored"] += counts["players"]
         log.info(
             "event %s (%s): +%d matches, %d already stored, %d failed",
             event.event_id,

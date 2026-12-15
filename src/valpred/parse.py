@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Iterator, Optional
+from dataclasses import replace
+from typing import Iterable, Iterator, Optional
 
 from bs4 import BeautifulSoup
 
-from .models import EventStub, Match, MapResult, MatchStub, Odds
+from .models import EventStub, Match, MapResult, MatchStub, Odds, PlayerStat
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +34,7 @@ EVENT_ID_RE = re.compile(r"/event/(\d+)/")
 TEAM_ID_RE = re.compile(r"/team/(\d+)/")
 BO_RE = re.compile(r"\bBo(\d+)\b", re.IGNORECASE)
 DURATION_RE = re.compile(r"^(\d+):(\d{2})$")
+PLAYER_ID_RE = re.compile(r"/player/(\d+)/")
 
 
 def _soup(html: str) -> BeautifulSoup:
@@ -391,6 +393,120 @@ def _is_subsequence(needle: str, haystack: str) -> bool:
     return all(char in it for char in needle)
 
 
+# ---------------------------------------------------------------------------
+# scoreboards: who actually played, and how they did
+# ---------------------------------------------------------------------------
+#
+# Every match page already carries the lineups - we download the page for the
+# map scores anyway, so rosters cost no extra requests. vlr lays each
+# scoreboard out as two ``.ovw-table`` blocks per game tab, team 1 then team 2,
+# with one ``.ovw-row`` per player and the statistic in each cell's
+# ``data-col``. Each number is printed three times, for both sides and for
+# attack and defence separately; ``.side.mod-both`` is the whole-map figure,
+# which is the one stored.
+
+
+def _cell_value(row, col: str) -> Optional[str]:
+    """The both-sides figure in a scoreboard cell, by its ``data-col`` name."""
+    node = row.select_one(f".ovw-cell[data-col='{col}'], .ovw-kda-stat[data-col='{col}']")
+    if node is None:
+        return None
+    both = node.select_one("span.side.mod-both")
+    text = _text(both if both is not None else node)
+    return text or None
+
+
+def _num(value: Optional[str]) -> Optional[float]:
+    """A scoreboard number: "+13", "76%", "1.24" -> 13.0, 76.0, 1.24."""
+    if value is None:
+        return None
+    text = value.strip().replace("%", "").replace("+", "")
+    # vlr prints a real minus sign in some columns.
+    text = text.replace("\u2212", "-").replace("\u2013", "-")
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _as_int(value: Optional[float]) -> Optional[int]:
+    return None if value is None else int(round(value))
+
+
+def _parse_player_row(row, match_id: int, map_order: int, team: int) -> Optional[PlayerStat]:
+    name_node = row.select_one(".ovw-player-name")
+    if name_node is None:
+        return None
+    link = row.select_one("a[href*='/player/']")
+    player_id = None
+    if link is not None:
+        m = PLAYER_ID_RE.search(link.get("href", ""))
+        player_id = int(m.group(1)) if m else None
+    agents = [
+        (img.get("alt") or img.get("title") or "").strip()
+        for img in row.select(".ovw-agents img")
+    ]
+    tag_node = row.select_one(".ovw-player-tag")
+    return PlayerStat(
+        match_id=match_id,
+        map_order=map_order,
+        team=team,
+        player_id=player_id,
+        player_name=_text(name_node) or None,
+        team_tag=_text(tag_node) or None,
+        agents=", ".join(a for a in agents if a) or None,
+        rating2=_num(_cell_value(row, "rating2")),
+        acs=_num(_cell_value(row, "acs")),
+        kills=_as_int(_num(_cell_value(row, "kills"))),
+        deaths=_as_int(_num(_cell_value(row, "deaths"))),
+        assists=_as_int(_num(_cell_value(row, "assists"))),
+        kd_diff=_as_int(_num(_cell_value(row, "kd-diff"))),
+        kast_pct=_num(_cell_value(row, "kast")),
+        adr=_num(_cell_value(row, "adr")),
+        hs_pct=_num(_cell_value(row, "hsp")),
+        first_kills=_as_int(_num(_cell_value(row, "fb"))),
+        first_deaths=_as_int(_num(_cell_value(row, "fd"))),
+        fk_diff=_as_int(_num(_cell_value(row, "fk-diff"))),
+    )
+
+
+def parse_scoreboard(block, match_id: int, map_order: int) -> list[PlayerStat]:
+    """Both teams' player rows from one game tab of a match page.
+
+    The two tables appear in team order, so the first is team 1 and the second
+    is team 2. A tab with neither table (an unplayed map, or an old page vlr
+    never published a scoreboard for) gives an empty list rather than raising.
+    """
+    out: list[PlayerStat] = []
+    for index, table in enumerate(block.select(".ovw-table")[:2]):
+        team = index + 1
+        for row in table.select(".ovw-row"):
+            if "mod-head" in (row.get("class") or []):
+                continue
+            stat = _parse_player_row(row, match_id, map_order, team)
+            if stat is not None and (stat.player_id is not None or stat.player_name):
+                out.append(stat)
+    return out
+
+
+def dedupe_players(stats: Iterable[PlayerStat]) -> list[PlayerStat]:
+    """Drop repeated (map, team, player) rows, keeping the first of each.
+
+    vlr occasionally repeats a scoreboard inside a tab (the sortable table is
+    rendered twice on some older pages), and the storage key is
+    (match, map, team, player), so the duplicates would collide.
+    """
+    seen: set[tuple] = set()
+    out = []
+    for s in stats:
+        key = (s.map_order, s.team, s.player_id, s.player_name)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(s)
+    return out
+
+
 def parse_match(html: str, match_id: Optional[int] = None, url: str = "") -> Match:
     """Parse a vlr match page into a :class:`~valpred.models.Match`."""
     soup = _soup(html)
@@ -468,8 +584,12 @@ def parse_match(html: str, match_id: Optional[int] = None, url: str = "") -> Mat
     )
 
     order = 0
+    players: list[PlayerStat] = []
     for block in soup.select(".vm-stats-game"):
         if (block.get("data-game-id") or "") == "all":
+            # The combined tab: one row per player for the whole series, which
+            # is the match lineup. Stored as map_order 0.
+            players.extend(parse_scoreboard(block, match_id, 0))
             continue
         order += 1
         map_result = _parse_map_block(block, match_id, order)
@@ -477,6 +597,13 @@ def parse_match(html: str, match_id: Optional[int] = None, url: str = "") -> Mat
             order -= 1
             continue
         match.maps.append(map_result)
+        players.extend(parse_scoreboard(block, match_id, order))
+    if not any(p.map_order == 0 for p in players) and players:
+        # A Bo1 has no "All Maps" tab, so map 1's scoreboard *is* the lineup.
+        players.extend(
+            replace(p, map_order=0) for p in players if p.map_order == 1
+        )
+    match.players = dedupe_players(players)
 
     match.odds = list(
         _iter_odds(soup, match_id, match.team1_name or "", match.team2_name or "")
