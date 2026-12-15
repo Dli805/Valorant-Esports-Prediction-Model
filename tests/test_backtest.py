@@ -5,7 +5,15 @@ import random
 
 import pytest
 
-from valpred.backtest import calibration, compare, score, tune, walk_forward
+from valpred.backtest import (
+    calibration,
+    compare,
+    compare_models,
+    score,
+    tune,
+    tune_grid,
+    walk_forward,
+)
 from valpred.dataset import Contest
 from valpred.rate import EloConfig, EloRater, win_probability
 
@@ -221,3 +229,100 @@ def test_tune_ranks_settings_by_log_loss_and_finds_a_sane_k():
     assert results == sorted(results, key=lambda r: r["log_loss"])
     assert results[0]["k"] in (4.0, 24.0)
     assert results[-1]["k"] == 200.0  # a runaway learning rate scores worst
+
+
+# -- the map-level models in the same harness --------------------------------
+
+
+def test_a_map_model_is_walked_forward_the_same_way():
+    """The backtest only needs predict_match/update_match, so any rater fits."""
+    from valpred.dataset import MapContest
+    from valpred.maprate import MapElo, MapEloConfig
+
+    def series(mid, date, winner):
+        wins = 2 if winner == 1 else 0
+        return Contest(
+            match_id=mid,
+            date=date,
+            season=2025,
+            event_id=1,
+            event_name="Champions Tour 2025: Test",
+            team1=1,
+            team2=2,
+            team1_name="A",
+            team2_name="B",
+            score1=wins,
+            score2=2 - wins,
+            best_of=3,
+            maps=tuple(
+                MapContest(map_order=i + 1, map_name="Ascent", winner=winner, rounds1=13, rounds2=7)
+                for i in range(2)
+            ),
+        )
+
+    contests = [series(i, f"2025-01-{i + 1:02d} 10:00:00", 1) for i in range(20)]
+    preds, model = walk_forward(
+        contests, model=MapElo(MapEloConfig(k=20)), eval_from="2025-01-11 00:00:00", min_games=5
+    )
+    assert preds and all(p.date >= "2025-01-11" for p in preds)
+    # Team 1 won every map, so the forecasts must rise over the window and the
+    # series probability must sit above the per-map one.
+    assert preds[-1].model_p1 > preds[0].model_p1 > 0.5
+    assert preds[-1].model_p1 > model.map_probability(1, 2)
+
+
+def test_compare_models_scores_them_on_the_same_matches():
+    from valpred.maprate import MapElo
+    from valpred.rate import EloRater
+
+    random.seed(7)
+    contests = []
+    for i in range(120):
+        strong_wins = random.random() < 0.75
+        contests.append(
+            Contest(
+                match_id=i,
+                date=f"2025-{i // 28 + 1:02d}-{i % 28 + 1:02d} 10:00:00",
+                season=2025,
+                event_id=1,
+                event_name="Champions Tour 2025: Test",
+                team1=1,
+                team2=2,
+                team1_name="A",
+                team2_name="B",
+                score1=2 if strong_wins else 0,
+                score2=0 if strong_wins else 2,
+                best_of=3,
+                maps=(),
+            )
+        )
+    out = compare_models(
+        contests,
+        {"match-elo": EloRater, "map-elo": MapElo},
+        eval_from="2025-02-01 00:00:00",
+        min_games=5,
+    )
+    n = out["scored"]
+    assert n > 0
+    assert out["models"]["match-elo"]["model_all"]["n"] == n
+    assert out["models"]["map-elo"]["model_all"]["n"] == n
+
+
+def test_tune_grid_works_for_any_model_and_ranks_by_log_loss():
+    from valpred.maprate import MapElo, MapEloConfig
+
+    random.seed(11)
+    contests = [
+        contest(i, 1, 2, 2, 0, f"2025-{i // 28 + 1:02d}-{i % 28 + 1:02d} 10:00:00", season=2025)
+        for i in range(60)
+    ]
+    rows = tune_grid(
+        contests,
+        lambda **params: MapElo(MapEloConfig(**params)),
+        {"k": (8.0, 24.0), "correlation": (0.0, 1.0)},
+        eval_from="2025-02-01 00:00:00",
+        min_games=5,
+    )
+    assert len(rows) == 4
+    assert rows == sorted(rows, key=lambda r: r["log_loss"])
+    assert set(rows[0]) >= {"k", "correlation", "n", "log_loss", "brier", "accuracy"}

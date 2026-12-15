@@ -150,6 +150,17 @@ def cmd_status(args) -> int:
     return 0
 
 
+def cmd_merge(args) -> int:
+    """Merge other valpred databases into --db (parallel backfills, one file each)."""
+    store = Store(args.db)
+    try:
+        added = {str(src): store.merge_from(src) for src in args.sources}
+        print(json.dumps({"added": added, "totals": store.counts(), **store.summary()}, indent=2))
+    finally:
+        store.close()
+    return 0
+
+
 def cmd_export(args) -> int:
     store = Store(args.db)
     try:
@@ -179,51 +190,145 @@ def _contests(args):
     return contests, summarise(contests)
 
 
-def _elo_config(args):
+# The settings each model was tuned to, and where they came from: a grid search
+# by walk-forward log loss on the 2023-07 to 2024-12 *validation* window, which
+# ends before the 2025-2026 window every headline number is reported on. Any
+# command-line flag overrides the value here; a flag left alone falls back to
+# this table, and anything this table omits keeps the plain textbook default
+# written into the config dataclass.
+TUNED: dict[str, dict] = {
+    "match-elo": {"k": 48.0, "scale": 400.0, "margin_weight": 1.0, "season_regression": 0.5},
+    "map-elo": {"k": 20.0, "scale": 300.0, "margin_weight": 0.5, "season_regression": 0.5},
+    # Glicko derives its own learning rate, so there is no k. It prefers the
+    # full round-margin signal and no season regression: its RD already handles
+    # "we are less sure after an off-season".
+    "map-glicko": {
+        "scale": 300.0,
+        "margin_weight": 1.0,
+        "season_regression": 0.0,
+        "c": 3.0,
+        "min_rd": 30.0,
+    },
+}
+
+# Which command-line flag feeds which config field, per model. Several models
+# share a flag (``--season-regression``) while wanting different defaults for
+# it, which is why the flags default to None and the table above fills the gaps.
+_FIELDS: dict[str, dict[str, str]] = {
+    "match-elo": {
+        "k": "k",
+        "scale": "scale",
+        "margin_weight": "margin_weight",
+        "season_regression": "season_regression",
+        "provisional_k": "provisional_k",
+        "provisional_matches": "provisional_matches",
+    },
+    "map-elo": {
+        "k": "map_k",
+        "scale": "map_scale",
+        "margin_weight": "round_margin_weight",
+        "season_regression": "season_regression",
+        "team_map_k": "team_map_k",
+        "team_map_decay": "team_map_decay",
+        "correlation": "correlation",
+        "veto": "veto",
+        "use_played_maps": "use_played_maps",
+    },
+    "map-glicko": {
+        "scale": "map_scale",
+        "margin_weight": "round_margin_weight",
+        "season_regression": "season_regression",
+        "initial_rd": "initial_rd",
+        "min_rd": "min_rd",
+        "c": "rd_growth",
+        "correlation": "correlation",
+        "veto": "veto",
+    },
+}
+
+
+def _settings(args, model: str) -> dict:
+    """Tuned defaults, overridden by whatever the caller passed explicitly."""
+    out = dict(TUNED.get(model, {}))
+    for field, flag in _FIELDS[model].items():
+        value = getattr(args, flag, None)
+        if value is not None and value is not False:
+            out[field] = value
+    return out
+
+
+def _elo_config(args, model: str = "match-elo"):
     from .rate import EloConfig
 
-    return EloConfig(
-        k=args.k,
-        scale=args.scale,
-        provisional_k=args.provisional_k,
-        provisional_matches=args.provisional_matches,
-        season_regression=args.season_regression,
-        margin_weight=args.margin_weight,
-    )
+    return EloConfig(**_settings(args, model))
+
+
+def _build_model(args, model: str | None = None):
+    """One of the three raters, per ``--model``.
+
+    They are interchangeable to everything downstream: each one forecasts a
+    series and learns a series (see ``valpred.backtest.SeriesModel``).
+    """
+    model = model or args.model
+    if model == "match-elo":
+        from .rate import EloRater
+
+        return EloRater(_elo_config(args, model))
+    if model == "map-elo":
+        from .maprate import MapElo, MapEloConfig
+
+        return MapElo(MapEloConfig(**_settings(args, model)))
+    if model == "map-glicko":
+        from .glicko import GlickoConfig, GlickoMapRater
+
+        return GlickoMapRater(GlickoConfig(**_settings(args, model)))
+    raise SystemExit(f"unknown model {model!r}")
+
+
+def _model_config_dict(args, model: str | None = None) -> dict:
+    from dataclasses import asdict
+
+    model = model or args.model
+    return {"model": model, **asdict(_build_model(args, model).config)}
 
 
 def cmd_ratings(args) -> int:
-    """Fit Elo over the window and print the current strength table."""
-    from .rate import EloRater, team_names
+    """Fit the chosen rating over the window and print the strength table."""
+    from .rate import team_names
 
     contests, summary = _contests(args)
-    rater = EloRater(_elo_config(args)).fit(contests)
+    model = _build_model(args).fit(contests)
     names = team_names(contests)
-    table = [
-        {
+    table = []
+    for i, (team, rating, games) in enumerate(model.leaderboard(min_games=args.min_games)):
+        if i >= args.top:
+            break
+        row = {
             "rank": i + 1,
             "team": names.get(team, str(team)),
             "team_id": team,
             "rating": round(rating, 1),
             "matches": games,
         }
-        for i, (team, rating, games) in enumerate(rater.leaderboard(min_games=args.min_games))
-        if i < args.top
-    ]
-    print(json.dumps({"training_set": summary, "config": _config_dict(args), "ratings": table}, indent=2))
-    return 0
-
-
-def _config_dict(args) -> dict:
-    cfg = _elo_config(args)
-    return {
-        "k": cfg.k,
-        "scale": cfg.scale,
-        "provisional_k": cfg.provisional_k,
-        "provisional_matches": cfg.provisional_matches,
-        "season_regression": cfg.season_regression,
-        "margin_weight": cfg.margin_weight,
+        if hasattr(model, "map_games"):
+            row["maps"] = model.map_games(team)
+        if hasattr(model, "rd"):
+            # Glicko: how sure the rating is, in rating points.
+            row["rd"] = round(model.rd(team), 1)
+        profile = model.map_profile(team) if hasattr(model, "map_profile") else []
+        if profile:
+            row["best_maps"] = [f"{m} {o:+.0f}" for m, o in profile[:3]]
+            row["worst_maps"] = [f"{m} {o:+.0f}" for m, o in profile[-3:]]
+        table.append(row)
+    out = {
+        "training_set": summary,
+        "config": _model_config_dict(args),
+        "ratings": table,
     }
+    if hasattr(model, "map_pool"):
+        out["map_pool"] = model.map_pool()
+    print(json.dumps(out, indent=2))
+    return 0
 
 
 def cmd_backtest(args) -> int:
@@ -233,7 +338,7 @@ def cmd_backtest(args) -> int:
     contests, summary = _contests(args)
     predictions, _ = walk_forward(
         contests,
-        _elo_config(args),
+        model=_build_model(args),
         eval_from=args.eval_from,
         eval_to=args.eval_to,
         min_games=args.min_games,
@@ -246,7 +351,7 @@ def cmd_backtest(args) -> int:
         )
     out = {
         "training_set": summary,
-        "config": _config_dict(args),
+        "config": _model_config_dict(args),
         "evaluation": {
             "from": args.eval_from,
             "to": args.eval_to,
@@ -295,22 +400,36 @@ def _write_predictions(path: Path, predictions) -> None:
 
 
 def cmd_tune(args) -> int:
-    """Grid-search Elo's knobs on a validation window that ends before the test."""
-    from .backtest import tune
+    """Grid-search the chosen model on a validation window that ends before the test."""
+    from .backtest import DEFAULT_GRID, MAP_GRID, tune_grid
 
     contests, summary = _contests(args)
-    results = tune(
+    grid = MAP_GRID if args.model.startswith("map-") else DEFAULT_GRID
+    if args.model == "map-glicko":
+        # Glicko derives its own learning rate, so there is no k to search.
+        grid = {k: v for k, v in grid.items() if k not in ("k", "team_map_k")}
+
+    def build(**params):
+        model = _build_model(args)
+        model.config = model.config.with_(**params)
+        return model
+
+    results = tune_grid(
         contests,
+        build,
+        grid,
         eval_from=args.eval_from,
         eval_to=args.eval_to,
-        base=_elo_config(args),
         min_games=args.min_games,
     )
     print(
         json.dumps(
             {
                 "training_set": summary,
+                "model": args.model,
+                "grid": {k: list(v) for k, v in grid.items()},
                 "validation_window": {"from": args.eval_from, "to": args.eval_to},
+                "combinations": len(results),
                 "best": results[: args.top],
                 "worst": results[-3:],
             },
@@ -320,12 +439,59 @@ def cmd_tune(args) -> int:
     return 0
 
 
-def cmd_predict(args) -> int:
-    """Win probability for a match-up, from the ratings as they stand now."""
-    from .rate import EloRater, team_names
+def cmd_compare(args) -> int:
+    """Score every model, head to head, on the same matches and the market."""
+    from .backtest import calibration, compare_models, walk_forward
 
     contests, summary = _contests(args)
-    rater = EloRater(_elo_config(args)).fit(contests)
+    models = args.models or ["match-elo", "map-elo", "map-glicko"]
+    out = {
+        "training_set": summary,
+        "evaluation": {
+            "from": args.eval_from,
+            "to": args.eval_to,
+            "min_games": args.min_games,
+            "assumed_vig": args.vig,
+        },
+        "configs": {m: _model_config_dict(args, m) for m in models},
+        "comparison": compare_models(
+            contests,
+            {m: (lambda m=m: _build_model(args, m)) for m in models},
+            eval_from=args.eval_from,
+            eval_to=args.eval_to,
+            min_games=args.min_games,
+            vig=args.vig,
+        ),
+    }
+    if args.calibration:
+        out["calibration"] = {}
+        for m in models:
+            preds, _ = walk_forward(
+                contests,
+                model=_build_model(args, m),
+                eval_from=args.eval_from,
+                eval_to=args.eval_to,
+                min_games=args.min_games,
+                vig=args.vig,
+            )
+            out["calibration"][m] = calibration(preds, bins=args.bins)
+            if m == models[-1]:
+                out["calibration"]["market"] = calibration(
+                    preds,
+                    key=lambda p: p.market_p,
+                    outcome=lambda p: p.market_outcome,
+                    bins=args.bins,
+                )
+    print(json.dumps(out, indent=2))
+    return 0
+
+
+def cmd_predict(args) -> int:
+    """Win probability for a match-up, from the ratings as they stand now."""
+    from .rate import team_names
+
+    contests, summary = _contests(args)
+    model = _build_model(args).fit(contests)
     names = team_names(contests)
     lookup = {name.casefold(): team for team, name in names.items()}
 
@@ -345,51 +511,169 @@ def cmd_predict(args) -> int:
         )
 
     a, b = resolve(args.team_a), resolve(args.team_b)
-    p = rater.predict(a, b)
-    print(
-        json.dumps(
-            {
-                "as_of": summary["last"],
-                "team_a": {"name": names.get(a), "id": a, "rating": round(rater.rating(a), 1),
-                           "matches": rater.games(a)},
-                "team_b": {"name": names.get(b), "id": b, "rating": round(rater.rating(b), 1),
-                           "matches": rater.games(b)},
+
+    def side(team: int) -> dict:
+        row = {
+            "name": names.get(team),
+            "id": team,
+            "rating": round(model.rating(team), 1),
+            "matches": model.games(team),
+        }
+        if hasattr(model, "map_games"):
+            row["maps"] = model.map_games(team)
+        if hasattr(model, "rd"):
+            row["rd"] = round(model.rd(team), 1)
+        return row
+
+    out = {
+        "as_of": summary["last"],
+        "model": args.model,
+        "team_a": side(a),
+        "team_b": side(b),
+    }
+    if hasattr(model, "explain_match"):
+        # Map models answer per map first, then compose. Showing both makes the
+        # mechanism visible: a modest map edge becomes a larger series edge.
+        p_map = model.map_probability(a, b)
+        out["p_team_a_wins_one_map"] = round(p_map, 4)
+        out["per_series"] = {}
+        for bo in (1, 3, 5):
+            p, per_map = model.explain_match(team_a=a, team_b=b, best_of=bo)
+            out["per_series"][f"bo{bo}"] = {
                 "p_team_a_wins": round(p, 4),
-                "p_team_b_wins": round(1 - p, 4),
-            },
-            indent=2,
-        )
-    )
+                "maps": [round(x, 4) for x in per_map],
+            }
+        if hasattr(model, "map_pool"):
+            out["map_pool"] = model.map_pool()
+        if hasattr(model, "map_profile"):
+            for key, team in (("team_a", a), ("team_b", b)):
+                profile = model.map_profile(team)
+                if profile:
+                    out[key]["map_offsets"] = {m: round(o, 1) for m, o in profile}
+        p_headline = out["per_series"][f"bo{args.best_of}"]["p_team_a_wins"]
+    else:
+        # The match-level Elo has one number per team-pair; there are no maps
+        # to compose, so the best-of does not enter it at all.
+        p_headline = model.predict(a, b)
+    out["best_of"] = args.best_of
+    out["p_team_a_wins"] = round(p_headline, 4)
+    out["p_team_b_wins"] = round(1 - p_headline, 4)
+    print(json.dumps(out, indent=2))
     return 0
 
 
-def _add_model_args(p) -> None:
-    """Options shared by every command that fits a rating."""
+def _add_model_args(p, models: bool = False) -> None:
+    """Options shared by every command that fits a rating.
+
+    Every knob defaults to ``None``, meaning "use the tuned value for this
+    model" (see :data:`TUNED`). That is how one flag such as
+    ``--season-regression`` can serve three models that were tuned to different
+    values for it.
+    """
+    if models:
+        p.add_argument(
+            "--models",
+            nargs="+",
+            default=None,
+            choices=["match-elo", "map-elo", "map-glicko"],
+            help="models to score head to head (default: all three)",
+        )
+    p.add_argument(
+        "--model",
+        default="map-elo",
+        choices=["match-elo", "map-elo", "map-glicko"],
+        help=(
+            "match-elo: one rating per team, fitted on who won the series. "
+            "map-elo (default): fitted on individual maps, composed into a "
+            "series. map-glicko: map-level, with an uncertainty term"
+        ),
+    )
     p.add_argument("--tier", default="t1", help="event tier to fit on: t1 (default) or all")
     p.add_argument("--include-event", default=None, help="regex on event name, overrides --tier")
     p.add_argument("--exclude-event", default=None, help="regex on event name to drop")
     p.add_argument("--min-season", type=int, default=None)
     p.add_argument("--max-season", type=int, default=2026, help="last season to train on")
-    # The defaults are the settings `valpred tune` picked on the 2023-07 to
-    # 2024-12 validation window; the textbook Elo starting point is
-    # --k 24 --scale 400 --margin-weight 0 --season-regression 0.
-    p.add_argument("--k", type=float, default=48.0, help="Elo learning rate")
-    p.add_argument("--scale", type=float, default=400.0, help="rating points per 10:1 odds")
+    p.add_argument("--min-games", type=int, default=5, help="matches a team needs to be scored")
+
+    # -- match-level Elo (--model match-elo)
+    p.add_argument("--k", type=float, default=None, help="Elo learning rate per match")
+    p.add_argument("--scale", type=float, default=None, help="rating points per 10:1 match odds")
     p.add_argument("--provisional-k", type=float, default=None)
-    p.add_argument("--provisional-matches", type=int, default=0)
-    p.add_argument(
-        "--season-regression",
-        type=float,
-        default=0.5,
-        help="fraction each rating is pulled to the mean at a season break",
-    )
+    p.add_argument("--provisional-matches", type=int, default=None)
     p.add_argument(
         "--margin-weight",
         type=float,
-        default=1.0,
-        help="0 counts only the winner, 1 counts the share of maps won",
+        default=None,
+        help="match Elo: 0 counts only the winner, 1 counts the share of maps won",
     )
-    p.add_argument("--min-games", type=int, default=5, help="matches a team needs to be scored")
+
+    # -- shared
+    p.add_argument(
+        "--season-regression",
+        type=float,
+        default=None,
+        help="fraction each rating is pulled to the mean at a season break",
+    )
+
+    # -- map-level (--model map-elo / map-glicko)
+    p.add_argument(
+        "--map-k",
+        type=float,
+        default=None,
+        help="learning rate per map (there are 2.5x as many updates as matches)",
+    )
+    p.add_argument("--map-scale", type=float, default=None, help="rating points per 10:1 map odds")
+    p.add_argument(
+        "--round-margin-weight",
+        type=float,
+        default=None,
+        help="0 counts the map winner only, 1 counts the share of rounds won",
+    )
+    p.add_argument(
+        "--team-map-k",
+        type=float,
+        default=None,
+        help="learning rate of per-(team, map) offsets; 0 keeps one rating per team",
+    )
+    p.add_argument(
+        "--team-map-decay",
+        type=float,
+        default=None,
+        help="shrinkage pulling every map offset back toward zero on each update",
+    )
+    p.add_argument(
+        "--correlation",
+        type=float,
+        default=None,
+        help=(
+            "how correlated the maps of a series are: 0 composes them as "
+            "independent, 1 makes the series probability equal the map one"
+        ),
+    )
+    p.add_argument(
+        "--veto",
+        action="store_true",
+        help="compose the series from map-specific picks rather than the pool average",
+    )
+    p.add_argument(
+        "--use-played-maps",
+        action="store_true",
+        help=(
+            "compose the series from the maps actually played. Not available "
+            "before a veto, so this measures what knowing them would be worth "
+            "rather than being a usable forecast"
+        ),
+    )
+
+    # -- Glicko only
+    p.add_argument("--initial-rd", type=float, default=None, help="Glicko: starting uncertainty")
+    p.add_argument("--min-rd", type=float, default=None, help="Glicko: floor on uncertainty")
+    p.add_argument(
+        "--rd-growth",
+        type=float,
+        default=None,
+        help="Glicko: rating points of uncertainty added per sqrt(day) of inactivity",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -461,6 +745,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("status", help="show what is in the database")
     p.set_defaults(func=cmd_status)
 
+    p = sub.add_parser(
+        "merge",
+        help="merge other valpred databases into --db (one per parallel backfill)",
+    )
+    p.add_argument("sources", nargs="+", type=Path, help="SQLite files to merge in")
+    p.set_defaults(func=cmd_merge)
+
     p = sub.add_parser("export", help="dump tables to CSV")
     p.add_argument("--out-dir", type=Path, default=Path("data/exports"))
     p.set_defaults(func=cmd_export)
@@ -492,7 +783,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out-csv", type=Path, default=None, help="write every prediction to CSV")
     p.set_defaults(func=cmd_backtest)
 
-    p = sub.add_parser("tune", help="grid-search Elo settings on a validation window")
+    p = sub.add_parser(
+        "compare",
+        help="score the models head to head on the same matches and the market",
+    )
+    _add_model_args(p, models=True)
+    p.add_argument("--eval-from", default="2025-01-01", help="start scoring here")
+    p.add_argument("--eval-to", default=None)
+    p.add_argument("--calibration", action="store_true")
+    p.add_argument("--bins", type=int, default=10)
+    p.add_argument("--vig", type=float, default=0.05)
+    p.set_defaults(func=cmd_compare)
+
+    p = sub.add_parser("tune", help="grid-search a model's settings on a validation window")
     _add_model_args(p)
     p.add_argument("--eval-from", default="2023-07-01")
     p.add_argument("--eval-to", default="2025-01-01", help="keep later seasons unseen")
@@ -503,6 +806,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_model_args(p)
     p.add_argument("team_a")
     p.add_argument("team_b")
+    p.add_argument("--best-of", type=int, default=3, choices=[1, 3, 5])
     p.set_defaults(func=cmd_predict)
 
     return parser
