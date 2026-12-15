@@ -135,6 +135,11 @@ class Contest:
     score1: int
     score2: int
     best_of: Optional[int]
+    # The round this match was played in, as vlr labels it: "Group Stage:
+    # Opening (A)", "Playoffs: Upper Final". No rating model reads it, but it is
+    # the whole input to :mod:`valpred.eventfmt`, which recovers an event's
+    # format from it — the structure a bracket simulation needs.
+    event_series: Optional[str] = None
     # The bookmaker price vlr published for this match, if any. vlr shows only
     # ONE side per book, so this is a price for ``market_team`` (1 or 2) and not
     # a two-way market — see ``market_probability`` and the module docstring.
@@ -337,7 +342,8 @@ def load_contests(
         maps = _map_results(conn, performance) if with_maps else {}
         rows = conn.execute(
             """
-            SELECT match_id, scheduled_at, event_id, event_name, best_of,
+            SELECT match_id, scheduled_at, event_id, event_name, event_series,
+                   best_of,
                    team1_id, team2_id, team1_name, team2_name,
                    team1_score, team2_score
             FROM matches
@@ -370,6 +376,7 @@ def load_contests(
                 season=season,
                 event_id=r["event_id"],
                 event_name=r["event_name"],
+                event_series=r["event_series"],
                 team1=r["team1_id"],
                 team2=r["team2_id"],
                 team1_name=r["team1_name"],
